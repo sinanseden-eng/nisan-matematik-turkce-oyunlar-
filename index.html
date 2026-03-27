@@ -1,0 +1,1903 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bilgi Adası: 3. Sınıf Oyun Arenası</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --kid-bg: #e0f2fe;         /* Soft Sky Blue */
+            --kid-primary: #3b82f6;    /* Bright Blue */
+            --kid-pink: #ec4899;       /* Playful Pink */
+            --kid-yellow: #facc15;     /* Sun Yellow */
+            --kid-green: #22c55e;      /* Grass Green */
+            --kid-purple: #a855f7;     /* Magic Purple */
+            --text-dark: #1e293b;
+        }
+        
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: var(--kid-bg);
+            background-image: radial-gradient(circle at top right, #fdf4ff 0%, #e0f2fe 100%);
+            color: var(--text-dark);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        h1, h2, h3, .font-display {
+            font-family: 'Fredoka One', cursive;
+            letter-spacing: 1px;
+        }
+
+        /* Glassmorphism & Borders */
+        .glass {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 4px solid white;
+            box-shadow: 0 20px 40px -10px rgba(59, 130, 246, 0.2);
+            border-radius: 24px;
+        }
+
+        /* Animations */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+        .animate-shake { animation: shake 0.3s ease-in-out; }
+
+        @keyframes popIn {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop-in { animation: popIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        
+        @keyframes pulse-fast {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.05); opacity: 0.8; }
+        }
+        .animate-pulse-fast { animation: pulse-fast 0.8s infinite; }
+
+        /* Interactive Elements */
+        .game-btn { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; }
+        .game-btn:hover { 
+            transform: translateY(-8px); 
+            box-shadow: 0 15px 30px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05); 
+        }
+        .game-btn:active { transform: translateY(2px); }
+
+        .letter-tile {
+            width: 3.5rem; height: 3.5rem;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.8rem; font-family: 'Fredoka One', cursive;
+            border-radius: 0.75rem; user-select: none; text-transform: uppercase;
+        }
+        .letter-tile.empty { background: rgba(255,255,255,0.5); border: 3px dashed #cbd5e1; color: transparent; }
+        .letter-tile.filled { 
+            background: linear-gradient(to bottom right, #facc15, #f59e0b); 
+            color: #fff; border: 3px solid #fff; box-shadow: 0 6px 0 #d97706; 
+            text-shadow: 1px 1px 0px #b45309;
+        }
+
+        /* 3D Flip Cards */
+        .perspective-1000 { perspective: 1000px; }
+        .transform-style-3d { transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+        .backface-hidden { backface-visibility: hidden; }
+        .rotate-y-180 { transform: rotateY(180deg); }
+
+        /* Timer Bar */
+        .timer-bar-container { width: 100%; height: 16px; background: rgba(0, 0, 0, 0.1); border-radius: 8px; overflow: hidden; margin-bottom: 1.5rem; border: 2px solid white; }
+        .timer-bar { height: 100%; background: var(--kid-green); transition: width 1s linear, background-color 0.3s; }
+        .timer-warning { background: var(--kid-yellow); }
+        .timer-danger { background: var(--kid-pink); }
+
+        .view { display: none; }
+        .view.active { display: block; }
+
+        /* Tycoon Board Specifics (6x6) */
+        .tycoon-board {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            grid-template-rows: repeat(6, 1fr);
+            gap: 8px;
+            width: 100%;
+            max-width: 800px;
+            aspect-ratio: 1 / 1;
+            margin: 0 auto;
+        }
+        .tycoon-space {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            border: 3px solid #cbd5e1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 4px;
+            position: relative;
+            box-shadow: inset 0 -4px 0 rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+        }
+        .tycoon-corner {
+            background: linear-gradient(135deg, #fbcfe8 0%, #f472b6 100%);
+            border-color: #be185d;
+            color: #831843;
+        }
+        .tycoon-center {
+            grid-column: 2 / 6;
+            grid-row: 2 / 6;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 24px;
+            border: 4px dashed var(--kid-primary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        .player-token {
+            position: absolute;
+            font-size: 2rem;
+            width: 50px;
+            height: 50px;
+            background: #fff;
+            border-radius: 50%;
+            border: 3px solid #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 50;
+            box-shadow: 0 6px 10px rgba(0,0,0,0.3);
+        }
+        .dice-roll-anim { animation: diceSpin 0.5s ease-in-out; }
+        @keyframes diceSpin {
+            0% { transform: rotate(0deg) scale(1); }
+            50% { transform: rotate(180deg) scale(1.5); }
+            100% { transform: rotate(360deg) scale(1); }
+        }
+
+        /* Fun Buttons */
+        .fun-btn {
+            background-color: var(--kid-primary);
+            color: white;
+            border-bottom: 4px solid #1e3a8a;
+            border-radius: 12px;
+            transition: all 0.1s;
+        }
+        .fun-btn:hover { background-color: #2563eb; transform: translateY(2px); border-bottom-width: 2px; }
+        .fun-btn:active { transform: translateY(4px); border-bottom-width: 0px; }
+        
+        .fun-btn-pink { background-color: var(--kid-pink); border-bottom: 4px solid #be185d; color: white; border-radius: 12px; transition: all 0.1s; }
+        .fun-btn-pink:hover { background-color: #db2777; transform: translateY(2px); border-bottom-width: 2px; }
+        .fun-btn-pink:active { transform: translateY(4px); border-bottom-width: 0px; }
+    </style>
+</head>
+<body class="p-4 md:p-8 flex flex-col items-center justify-center">
+
+    <!-- Ambient Background Effects -->
+    <div class="fixed top-[-10%] left-[-10%] w-96 h-96 bg-blue-300 rounded-full mix-blend-multiply filter blur-[100px] opacity-50 z-[-1]"></div>
+    <div class="fixed bottom-[-10%] right-[-10%] w-96 h-96 bg-pink-300 rounded-full mix-blend-multiply filter blur-[100px] opacity-50 z-[-1]"></div>
+
+    <div class="w-full max-w-7xl relative z-10">
+        
+        <!-- ================= ANA MENÜ (DASHBOARD) ================= -->
+        <div id="view-dashboard" class="view active animate-pop-in">
+            <div class="text-center mb-12">
+                <span class="border-2 border-pink-400 text-pink-600 text-sm font-bold px-6 py-2 rounded-full uppercase tracking-widest shadow-md bg-white">3. Sınıf Macerası</span>
+                <h1 class="text-5xl md:text-7xl mt-6 mb-4 text-blue-600 font-display drop-shadow-md">Bilgi Adası 🏝️</h1>
+                <p class="text-xl text-slate-600 font-bold">Matematik ve Türkçe becerilerini oyunlarla geliştir!</p>
+            </div>
+
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                
+                <!-- Game 1 -->
+                <div class="glass p-8 text-center flex flex-col justify-between game-btn border-t-8 border-t-blue-400" onclick="startGame('speedrun')">
+                    <div>
+                        <div class="text-6xl mb-4 drop-shadow-md">⏱️</div>
+                        <h2 class="text-2xl text-blue-600 mb-2 font-display">Hızlı Cevap</h2>
+                        <p class="text-slate-500 text-sm mb-6 font-bold">Zamanla yarış! Tanıma uygun olan kelimeyi hemen bul.</p>
+                    </div>
+                    <button class="w-full fun-btn font-bold py-3 text-lg font-display tracking-wide">Oyuna Başla</button>
+                </div>
+
+                <!-- Game 2 -->
+                <div class="glass p-8 text-center flex flex-col justify-between game-btn border-t-8 border-t-pink-400" onclick="startGame('scrambler')">
+                    <div>
+                        <div class="text-6xl mb-4 drop-shadow-md">🕵️‍♀️</div>
+                        <h2 class="text-2xl text-pink-600 mb-2 font-display">Kelime Avı</h2>
+                        <p class="text-slate-500 text-sm mb-6 font-bold">Harfleri tahmin ederek gizli kelimeyi bul. Balonları patlatma!</p>
+                    </div>
+                    <button class="w-full fun-btn-pink font-bold py-3 text-lg font-display tracking-wide">Oyuna Başla</button>
+                </div>
+
+                <!-- Game 3 -->
+                <div class="glass p-8 text-center flex flex-col justify-between game-btn border-t-8 border-t-green-400" onclick="startGame('restoration')">
+                    <div>
+                        <div class="text-6xl mb-4 drop-shadow-md">🧩</div>
+                        <h2 class="text-2xl text-green-600 mb-2 font-display">Hafıza Eşleştirme</h2>
+                        <p class="text-slate-500 text-sm mb-6 font-bold">Soruları ve cevapları, işlemleri ve sonuçları eşleştir.</p>
+                    </div>
+                    <button class="w-full bg-green-500 text-white border-b-4 border-green-700 hover:bg-green-600 active:border-b-0 active:translate-y-1 rounded-xl font-bold py-3 text-lg font-display tracking-wide transition-all">Oyuna Başla</button>
+                </div>
+                
+                <!-- Game 4 -->
+                <div class="glass p-8 text-center flex flex-col justify-between game-btn border-t-8 border-t-red-400" onclick="startGame('defuse')">
+                    <div>
+                        <div class="text-6xl mb-4 drop-shadow-md">🎈</div>
+                        <h2 class="text-2xl text-red-500 mb-2 font-display">Balonu Kurtar</h2>
+                        <p class="text-slate-500 text-sm mb-6 font-bold">Soruyu oku, doğru şıkkı seç. Yanlış yaparsan balon patlar!</p>
+                    </div>
+                    <button class="w-full bg-red-500 text-white border-b-4 border-red-700 hover:bg-red-600 active:border-b-0 active:translate-y-1 rounded-xl font-bold py-3 text-lg font-display tracking-wide transition-all">Oyuna Başla</button>
+                </div>
+
+                <!-- Game 5 -->
+                <div class="glass p-8 text-center flex flex-col justify-between game-btn border-t-8 border-t-purple-400" onclick="startGame('sentence')">
+                    <div>
+                        <div class="text-6xl mb-4 drop-shadow-md">✍️</div>
+                        <h2 class="text-2xl text-purple-600 mb-2 font-display">Süper Cümle</h2>
+                        <p class="text-slate-500 text-sm mb-6 font-bold">Takım kavgası! Ekranda çıkan 2 kelimeyi kullanarak harika bir cümle kur.</p>
+                    </div>
+                    <button class="w-full bg-purple-500 text-white border-b-4 border-purple-700 hover:bg-purple-600 active:border-b-0 active:translate-y-1 rounded-xl font-bold py-3 text-lg font-display tracking-wide transition-all">Oyuna Başla</button>
+                </div>
+
+                <!-- Game 6 -->
+                <div class="glass p-8 text-center flex flex-col justify-between game-btn border-t-8 border-t-yellow-400" onclick="startGame('jeopardy')">
+                    <div>
+                        <div class="text-6xl mb-4 drop-shadow-md">🏆</div>
+                        <h2 class="text-2xl text-yellow-500 mb-2 font-display">Büyük Yarışma</h2>
+                        <p class="text-slate-500 text-sm mb-6 font-bold">Bölme işlemi, Paralarımız ve 5N1K konularında bilgi yarışması.</p>
+                    </div>
+                    <button class="w-full bg-yellow-400 text-yellow-900 border-b-4 border-yellow-600 hover:bg-yellow-500 active:border-b-0 active:translate-y-1 rounded-xl font-bold py-3 text-lg font-display tracking-wide transition-all">Oyuna Başla</button>
+                </div>
+
+                <!-- Game 7 -->
+                <div class="glass p-8 text-center flex flex-col justify-between game-btn lg:col-span-3 border-t-8 border-t-orange-400" onclick="startGame('millionaire')">
+                    <div>
+                        <div class="text-6xl mb-4 drop-shadow-md">🌟</div>
+                        <h2 class="text-2xl text-orange-500 mb-2 font-display">Bilgi Milyoneri</h2>
+                        <p class="text-slate-500 text-sm mb-6 font-bold">Zorlu soruları bil, 10.000 Puana ulaş! Matematik problemlerine dikkat et.</p>
+                    </div>
+                    <button class="w-full bg-orange-500 text-white border-b-4 border-orange-700 hover:bg-orange-600 active:border-b-0 active:translate-y-1 rounded-xl font-bold py-3 text-lg font-display tracking-wide transition-all max-w-sm mx-auto">Oyuna Başla</button>
+                </div>
+
+                <!-- Game 8 -->
+                <div class="glass p-8 text-center flex flex-col justify-between game-btn lg:col-span-1 border-t-8 border-t-teal-400" onclick="startGame('baamboozle')">
+                    <div>
+                        <div class="text-6xl mb-4 drop-shadow-md">🎁</div>
+                        <h2 class="text-2xl text-teal-500 mb-2 font-display">Şans Kutuları</h2>
+                        <p class="text-slate-500 text-sm mb-6 font-bold">Kutuları seç, soruları bil. Şans kartlarına dikkat et, puanın gidebilir!</p>
+                    </div>
+                    <button class="w-full bg-teal-500 text-white border-b-4 border-teal-700 hover:bg-teal-600 active:border-b-0 active:translate-y-1 rounded-xl font-bold py-3 text-lg font-display tracking-wide transition-all">Oyuna Başla</button>
+                </div>
+
+                <!-- Game 9 -->
+                <div class="glass p-8 text-center flex flex-col justify-between game-btn lg:col-span-2 border-t-8 border-t-indigo-400" onclick="startGame('tycoon')">
+                    <div>
+                        <div class="text-6xl mb-4 drop-shadow-md">🎡</div>
+                        <h2 class="text-2xl text-indigo-500 mb-2 font-display">Oyun Parkı Kralı</h2>
+                        <p class="text-slate-500 text-sm mb-6 font-bold">Karakterini seç, zar at! Parktaki oyuncakları satın almak için soruları doğru cevapla.</p>
+                    </div>
+                    <button class="w-full bg-indigo-500 text-white border-b-4 border-indigo-700 hover:bg-indigo-600 active:border-b-0 active:translate-y-1 rounded-xl font-bold py-3 text-lg font-display tracking-wide transition-all max-w-sm mx-auto">Karakterini Seç</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= VIEW 1: HIZLI CEVAP (Speed Run) ================= -->
+        <div id="view-speedrun" class="view">
+            <div class="glass p-6 md:p-10 relative max-w-4xl mx-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <button onclick="showView('dashboard')" class="text-slate-400 hover:text-blue-500 font-bold tracking-widest text-sm uppercase">← Geri Dön</button>
+                    <div class="text-2xl font-display text-blue-500" id="sr-score">Puan: 0</div>
+                </div>
+                <div class="timer-bar-container"><div id="sr-timer-bar" class="timer-bar" style="width: 100%;"></div></div>
+                <div class="text-center text-sm font-bold text-slate-500 mb-8 tracking-widest uppercase font-display">Kalan Saniye: <span id="sr-time-text" class="text-pink-500 text-xl">60</span></div>
+                <div id="sr-play-area" class="animate-pop-in">
+                    <div class="bg-blue-50 border-4 border-blue-200 p-8 rounded-3xl mb-8 text-center shadow-inner min-h-[160px] flex flex-col justify-center relative">
+                        <div class="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-blue-500 text-white text-xs font-bold uppercase tracking-widest py-2 px-6 rounded-full shadow-md">Soru</div>
+                        <h3 id="sr-definition" class="text-2xl md:text-3xl font-bold text-slate-700 leading-tight"></h3>
+                    </div>
+                    <div id="sr-options" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= VIEW 2: KELİME AVI (Hangman) ================= -->
+        <div id="view-scrambler" class="view">
+            <div class="glass p-6 md:p-10 relative max-w-4xl mx-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <button onclick="showView('dashboard')" class="text-slate-400 hover:text-pink-500 font-bold tracking-widest text-sm uppercase">← Geri Dön</button>
+                    <div class="flex items-center gap-6">
+                        <div class="text-2xl font-display text-pink-500" id="sc-score">Puan: 0</div>
+                        <div class="text-xl font-display text-slate-400" id="sc-progress">Kelime 1 / 5</div>
+                    </div>
+                </div>
+                
+                <div id="sc-play-area" class="animate-pop-in text-center flex flex-col items-center">
+                    <div class="bg-pink-50 border-4 border-pink-200 p-8 rounded-3xl w-full mb-8 shadow-inner relative mt-4 min-h-[120px] flex flex-col justify-center">
+                        <span class="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-pink-500 text-white text-xs font-bold uppercase tracking-widest py-2 px-6 rounded-full shadow-md">İpucu</span>
+                        <h3 id="sc-definition" class="text-xl md:text-3xl font-bold text-slate-700 leading-tight mt-2"></h3>
+                    </div>
+
+                    <div class="mb-6 flex flex-col items-center">
+                        <p class="text-sm text-slate-500 uppercase tracking-widest mb-2 font-bold">Kalan Hakların</p>
+                        <div class="flex gap-2" id="sc-lives-display"></div>
+                    </div>
+
+                    <div class="mb-8 w-full"><div id="sc-target-slots" class="flex flex-wrap justify-center gap-3 min-h-[4rem]"></div></div>
+                    
+                    <div class="w-full max-w-3xl bg-white p-4 md:p-6 rounded-3xl border-4 border-slate-200 mb-6 shadow-sm"><div id="sc-letters-pool" class="flex flex-wrap justify-center content-start gap-1"></div></div>
+                    
+                    <div class="flex gap-4 w-full justify-center">
+                        <button onclick="scramblerHint()" class="bg-yellow-400 hover:bg-yellow-500 text-yellow-900 border-b-4 border-yellow-600 active:border-b-0 active:translate-y-1 font-bold py-3 px-8 rounded-xl transition text-sm uppercase tracking-wider">💡 İpucu Al (-1 Hak)</button>
+                        <button onclick="scramblerReveal()" class="bg-red-500 hover:bg-red-600 text-white border-b-4 border-red-700 active:border-b-0 active:translate-y-1 font-bold py-3 px-8 rounded-xl transition text-sm uppercase tracking-wider">👁️ Kelimeyi Göster</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= VIEW 3: HAFIZA EŞLEŞTİRME ================= -->
+        <div id="view-restoration" class="view">
+            <div class="glass p-6 md:p-10 relative max-w-5xl mx-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <button onclick="showView('dashboard')" class="text-slate-400 hover:text-green-500 font-bold tracking-widest text-sm uppercase">← Geri Dön</button>
+                    <div class="text-3xl font-display text-green-500" id="res-score">Eşleşme: 0 / 8</div>
+                </div>
+
+                <div class="bg-white border-4 border-green-200 rounded-3xl p-4 mb-8 text-center max-w-md mx-auto shadow-sm">
+                    <div class="text-5xl font-display text-slate-700 mb-2 tracking-widest" id="res-timer-display">01:30</div>
+                    <div class="flex justify-center items-center gap-3 mb-4">
+                        <button onclick="adjustResTimer(-10)" class="text-green-500 font-bold hover:text-green-600 transition px-2">-10sn</button>
+                        <span class="text-slate-400 text-xs uppercase tracking-widest font-bold">Süreyi Ayarla</span>
+                        <button onclick="adjustResTimer(10)" class="text-green-500 font-bold hover:text-green-600 transition px-2">+10sn</button>
+                    </div>
+                    <div class="flex justify-center gap-3">
+                        <button onclick="startResTimer()" class="fun-btn px-8 py-2 rounded-xl font-bold transition">Başla</button>
+                        <button onclick="pauseResTimer()" class="bg-amber-400 text-amber-900 border-b-4 border-amber-600 active:translate-y-1 active:border-b-0 px-8 py-2 rounded-xl font-bold transition">Duraklat</button>
+                        <button onclick="resetResTimer()" class="bg-slate-400 text-white border-b-4 border-slate-600 active:translate-y-1 active:border-b-0 px-8 py-2 rounded-xl font-bold transition">Sıfırla</button>
+                    </div>
+                </div>
+
+                <div class="text-center mb-6">
+                    <p class="text-slate-500 text-lg font-bold">Oynamak için "Başla" butonuna bas ve kartları eşleştir!</p>
+                </div>
+                <div id="res-grid" class="grid grid-cols-4 gap-3 md:gap-4 max-w-4xl mx-auto opacity-50 pointer-events-none transition-opacity duration-300">
+                    <!-- Cards injected by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= VIEW 4: BALONU KURTAR (Bomb Game) ================= -->
+        <div id="view-defuse" class="view">
+            <div class="glass p-6 md:p-10 relative max-w-3xl mx-auto text-center">
+                <div class="flex justify-between items-center mb-6">
+                    <button onclick="showView('dashboard')" class="text-slate-400 hover:text-red-500 font-bold tracking-widest text-sm uppercase">← Geri Dön</button>
+                    <div class="text-2xl font-display text-red-500" id="bomb-stage">Soru 1 / 5</div>
+                </div>
+
+                <div id="bomb-container" class="relative bg-white border-8 border-blue-200 p-8 rounded-3xl shadow-xl mb-8 max-w-lg mx-auto">
+                    <!-- Balon Görseli -->
+                    <div class="absolute -top-12 left-1/2 transform -translate-x-1/2 text-6xl animate-pulse-fast">🎈</div>
+                    
+                    <div class="bg-slate-100 border-4 border-slate-300 p-4 rounded-2xl mb-6 flex justify-center items-center shadow-inner mt-4">
+                        <span id="bomb-timer" class="text-6xl font-display text-red-500 tracking-widest animate-pulse-fast">60.0</span>
+                    </div>
+
+                    <div class="bg-yellow-50 p-6 rounded-2xl border-4 border-yellow-200 mb-8 min-h-[140px] flex items-center justify-center shadow-sm">
+                        <p id="bomb-question" class="text-xl md:text-2xl font-bold text-slate-700 leading-relaxed"></p>
+                    </div>
+
+                    <p class="text-slate-500 text-sm font-bold uppercase tracking-widest mb-4">Balonu kurtarmak için doğru cevabı seç:</p>
+                    <div id="bomb-wires" class="flex flex-col gap-4">
+                        <!-- Wires injected by JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= VIEW 5: SÜPER CÜMLE (Sentence Clash) ================= -->
+        <div id="view-sentence" class="view">
+            <div class="glass p-6 md:p-10 relative max-w-5xl mx-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <button onclick="showView('dashboard')" class="text-slate-400 hover:text-purple-500 font-bold tracking-widest text-sm uppercase">← Geri Dön</button>
+                    <div class="text-2xl font-display text-purple-500">Takım Kavgası</div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4 md:gap-8 mb-10">
+                    <div class="bg-blue-50 border-4 border-blue-300 rounded-3xl p-6 text-center shadow-md">
+                        <h3 class="text-blue-500 font-display text-3xl mb-2">A TAKIMI</h3>
+                        <div class="text-6xl font-black text-slate-700 mb-6 font-display" id="team1-score">0</div>
+                        <div class="flex justify-center gap-3">
+                            <button onclick="updateTeamScore(1, -5)" class="bg-slate-200 text-slate-600 w-12 h-12 rounded-full font-bold text-2xl hover:bg-slate-300 transition shadow">-</button>
+                            <button onclick="updateTeamScore(1, 10)" class="fun-btn w-12 h-12 rounded-full font-bold text-2xl">+</button>
+                        </div>
+                    </div>
+                    <div class="bg-pink-50 border-4 border-pink-300 rounded-3xl p-6 text-center shadow-md">
+                        <h3 class="text-pink-500 font-display text-3xl mb-2">B TAKIMI</h3>
+                        <div class="text-6xl font-black text-slate-700 mb-6 font-display" id="team2-score">0</div>
+                        <div class="flex justify-center gap-3">
+                            <button onclick="updateTeamScore(2, -5)" class="bg-slate-200 text-slate-600 w-12 h-12 rounded-full font-bold text-2xl hover:bg-slate-300 transition shadow">-</button>
+                            <button onclick="updateTeamScore(2, 10)" class="fun-btn-pink w-12 h-12 rounded-full font-bold text-2xl">+</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white border-4 border-purple-200 rounded-3xl p-6 mb-8 text-center max-w-md mx-auto shadow-sm">
+                    <div class="text-6xl font-display text-slate-700 mb-4 tracking-widest" id="sn-timer-display">01:00</div>
+                    <div class="flex justify-center items-center gap-4 mb-6">
+                        <button onclick="adjustSnTimer(-10)" class="text-purple-500 hover:text-purple-700 text-lg font-bold px-2">-10sn</button>
+                        <span class="text-slate-400 text-xs uppercase tracking-widest font-bold">Süreyi Ayarla</span>
+                        <button onclick="adjustSnTimer(10)" class="text-purple-500 hover:text-purple-700 text-lg font-bold px-2">+10sn</button>
+                    </div>
+                    <div class="flex justify-center gap-3">
+                        <button onclick="startSnTimer()" class="fun-btn py-3 px-8 rounded-xl uppercase tracking-wider text-sm">Başla</button>
+                        <button onclick="pauseSnTimer()" class="bg-amber-400 text-amber-900 border-b-4 border-amber-600 active:border-b-0 active:translate-y-1 font-bold py-3 px-8 rounded-xl uppercase tracking-wider text-sm transition">Duraklat</button>
+                        <button onclick="resetSnTimer()" class="bg-slate-400 text-white border-b-4 border-slate-600 active:border-b-0 active:translate-y-1 font-bold py-3 px-8 rounded-xl uppercase tracking-wider text-sm transition">Sıfırla</button>
+                    </div>
+                </div>
+
+                <div class="text-center">
+                    <p class="text-slate-500 font-bold uppercase tracking-widest text-sm mb-6">Aşağıdaki kelimeleri kullanarak anlamlı bir cümle kur:</p>
+                    <div id="sn-words-container" class="flex flex-col md:flex-row flex-wrap justify-center gap-6 mb-8 items-center min-h-[5rem]"></div>
+                    
+                    <button onclick="nextSentenceWords()" class="fun-btn font-display font-bold text-2xl py-5 px-12 rounded-full shadow-lg">Yeni Kelimeler Çek 🎲</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= VIEW 6: BÜYÜK YARIŞMA (Jeopardy) ================= -->
+        <div id="view-jeopardy" class="view">
+            <div class="glass p-6 md:p-8 relative max-w-6xl mx-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <button onclick="showView('dashboard')" class="text-slate-400 hover:text-yellow-500 font-bold tracking-widest text-sm uppercase">← Geri Dön</button>
+                    <div class="text-4xl font-display text-yellow-500 drop-shadow">Büyük Yarışma</div>
+                    <div class="flex gap-6">
+                        <div class="text-2xl font-bold text-blue-500 font-display">A Takımı: <span id="jeop-score-a" class="text-slate-700">0</span></div>
+                        <div class="text-2xl font-bold text-pink-500 font-display">B Takımı: <span id="jeop-score-b" class="text-slate-700">0</span></div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-3xl border-4 border-yellow-300 shadow-xl overflow-x-auto">
+                    <div id="jeopardy-board" class="min-w-[800px] grid grid-cols-4 gap-3">
+                        <!-- Headers & Cells injected by JS -->
+                    </div>
+                </div>
+
+                <!-- Jeopardy Modal -->
+                <div id="jeop-modal" class="hidden fixed inset-0 bg-slate-900/90 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+                    <div class="bg-white p-8 md:p-12 rounded-3xl border-8 border-yellow-400 max-w-4xl w-full text-center relative shadow-2xl">
+                        
+                        <h3 id="jeop-cat-val" class="text-yellow-600 font-display text-3xl uppercase tracking-widest mb-8 border-b-4 border-yellow-100 pb-4"></h3>
+                        <p id="jeop-q-text" class="text-slate-800 text-3xl md:text-5xl font-bold mb-12 leading-relaxed"></p>
+                        
+                        <div id="jeop-answer-area" class="hidden">
+                            <p class="text-green-500 text-lg font-bold uppercase tracking-widest mb-2">Doğru Cevap:</p>
+                            <p id="jeop-a-text" class="text-slate-800 text-4xl mb-12 font-display"></p>
+                            
+                            <p class="text-slate-400 text-sm font-bold uppercase mb-4 tracking-widest">Puanı Kime Verelim?</p>
+                            <div class="flex flex-wrap justify-center gap-4">
+                                <button onclick="awardJeopardy(1)" class="fun-btn py-4 px-10 rounded-2xl text-xl w-full md:w-auto">A Takımına Ver</button>
+                                <button onclick="awardJeopardy(2)" class="fun-btn-pink py-4 px-10 rounded-2xl text-xl w-full md:w-auto">B Takımına Ver</button>
+                                <button onclick="awardJeopardy(0)" class="bg-slate-400 text-white border-b-4 border-slate-600 active:border-b-0 active:translate-y-1 font-bold py-4 px-10 rounded-2xl text-xl w-full md:w-auto transition">Kimse Bilemedi</button>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-center gap-6 mt-10">
+                            <button id="jeop-reveal-btn" onclick="document.getElementById('jeop-answer-area').classList.remove('hidden'); this.classList.add('hidden');" class="bg-yellow-400 text-yellow-900 border-b-4 border-yellow-600 hover:bg-yellow-500 active:border-b-0 active:translate-y-1 font-bold py-4 px-12 rounded-2xl text-2xl shadow-lg font-display tracking-widest w-full max-w-sm transition">Cevabı Göster</button>
+                            <button onclick="cancelJeopardy()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-4 px-8 rounded-2xl transition text-sm uppercase tracking-widest">Vazgeç / Kapat</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= VIEW 7: BİLGİ MİLYONERİ (Millionaire) ================= -->
+        <div id="view-millionaire" class="view">
+            <div class="glass p-6 md:p-10 relative max-w-6xl mx-auto">
+                <div class="flex justify-between items-center mb-8">
+                    <button onclick="showView('dashboard')" class="text-slate-400 hover:text-orange-500 font-bold tracking-widest text-sm uppercase">← Geri Dön</button>
+                    <div class="text-3xl font-display text-orange-500">Bilgi Milyoneri</div>
+                </div>
+
+                <div class="grid lg:grid-cols-3 gap-10">
+                    <div class="lg:col-span-2 flex flex-col justify-end">
+                        <div class="bg-white border-4 border-orange-300 rounded-3xl p-10 mb-8 shadow-lg relative min-h-[250px] flex items-center justify-center text-center">
+                            <h3 id="mil-q-text" class="text-2xl md:text-3xl text-slate-800 font-bold leading-relaxed"></h3>
+                        </div>
+
+                        <div class="flex justify-center gap-4 mb-6">
+                            <button id="btn-5050" onclick="use5050()" class="bg-purple-500 text-white border-b-4 border-purple-700 active:translate-y-1 active:border-b-0 font-bold py-3 px-8 rounded-full shadow-lg transition-all text-sm tracking-widest uppercase">Yarı Yarıya (50/50)</button>
+                        </div>
+
+                        <div id="mil-options" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- Answer buttons injected here -->
+                        </div>
+                    </div>
+
+                    <div class="bg-white border-4 border-slate-200 rounded-3xl p-8 shadow-sm text-right font-display text-xl tracking-wider flex flex-col justify-end gap-3" id="mil-ladder">
+                        <div class="ladder-step py-2 px-4 text-slate-400" data-level="9">10.000 Puan</div>
+                        <div class="ladder-step py-2 px-4 text-slate-400" data-level="8">5.000 Puan</div>
+                        <div class="ladder-step py-2 px-4 text-slate-400" data-level="7">2.500 Puan</div>
+                        <div class="ladder-step py-2 px-4 text-slate-400" data-level="6">1.000 Puan</div>
+                        <div class="ladder-step py-2 px-4 text-slate-400" data-level="5">500 Puan</div>
+                        <div class="ladder-step py-2 px-4 text-slate-400" data-level="4">250 Puan</div>
+                        <div class="ladder-step py-2 px-4 text-slate-400" data-level="3">100 Puan</div>
+                        <div class="ladder-step py-2 px-4 text-slate-400" data-level="2">50 Puan</div>
+                        <div class="ladder-step py-2 px-4 text-slate-400" data-level="1">20 Puan</div>
+                        <div class="ladder-step py-2 px-4 text-slate-400" data-level="0">10 Puan</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= VIEW 8: ŞANS KUTULARI (Baamboozle) ================= -->
+        <div id="view-baamboozle" class="view">
+            <div class="glass p-6 md:p-8 relative max-w-6xl mx-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <button onclick="showView('dashboard')" class="text-slate-400 hover:text-teal-500 font-bold tracking-widest text-sm uppercase">← Geri Dön</button>
+                    <div class="text-4xl font-display text-teal-500">Şans Kutuları</div>
+                    <div class="flex gap-6">
+                        <div class="text-2xl font-bold text-blue-500 font-display">A Takımı: <span id="bbz-score-a" class="text-slate-700">0</span></div>
+                        <div class="text-2xl font-bold text-pink-500 font-display">B Takımı: <span id="bbz-score-b" class="text-slate-700">0</span></div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-3xl border-4 border-slate-200 shadow-lg">
+                    <div id="bbz-board" class="grid grid-cols-4 md:grid-cols-6 gap-4">
+                        <!-- Tiles injected by JS -->
+                    </div>
+                </div>
+
+                <div id="bbz-modal" class="hidden fixed inset-0 bg-slate-900/90 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+                    <div class="bg-white p-8 md:p-12 rounded-3xl border-8 border-teal-400 max-w-4xl w-full text-center relative shadow-2xl">
+                        
+                        <div id="bbz-q-area" class="hidden">
+                            <p id="bbz-q-text" class="text-slate-800 text-3xl md:text-5xl font-bold mb-12 leading-relaxed"></p>
+                            
+                            <div id="bbz-answer-area" class="hidden">
+                                <p class="text-green-500 text-lg font-bold uppercase tracking-widest mb-2">Doğru Cevap:</p>
+                                <p id="bbz-a-text" class="text-slate-700 text-4xl mb-12 font-display"></p>
+                                
+                                <p class="text-slate-400 text-sm font-bold uppercase mb-4 tracking-widest">Kime Puan Verelim?</p>
+                                <div class="flex justify-center gap-4">
+                                    <button onclick="resolveBbz(1)" class="fun-btn py-4 px-10 rounded-2xl text-xl">+25 A Takımı</button>
+                                    <button onclick="resolveBbz(2)" class="fun-btn-pink py-4 px-10 rounded-2xl text-xl">+25 B Takımı</button>
+                                    <button onclick="resolveBbz(0)" class="bg-slate-400 text-white border-b-4 border-slate-600 active:border-b-0 active:translate-y-1 font-bold py-4 px-10 rounded-2xl text-xl transition">Kimse Bilemedi</button>
+                                </div>
+                            </div>
+
+                            <div class="flex justify-center gap-6 mt-10">
+                                <button id="bbz-reveal-btn" onclick="document.getElementById('bbz-answer-area').classList.remove('hidden'); this.classList.add('hidden');" class="bg-teal-500 text-white border-b-4 border-teal-700 hover:bg-teal-400 active:border-b-0 active:translate-y-1 font-bold py-4 px-12 rounded-2xl text-2xl shadow-lg font-display tracking-widest flex-1 max-w-sm transition">Cevabı Göster</button>
+                                <button onclick="cancelBbz()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-4 px-8 rounded-2xl transition text-sm uppercase tracking-widest border border-slate-400">Vazgeç</button>
+                            </div>
+                        </div>
+
+                        <div id="bbz-p-area" class="hidden">
+                            <h3 id="bbz-p-title" class="text-5xl md:text-6xl font-display text-orange-500 mb-8 uppercase tracking-widest animate-pulse"></h3>
+                            <p id="bbz-p-desc" class="text-slate-700 text-3xl mb-16 font-bold"></p>
+                            
+                            <p class="text-slate-400 text-sm font-bold uppercase mb-6 tracking-widest">Bu kutuyu hangi takım seçti?</p>
+                            <div class="flex justify-center gap-6">
+                                <button onclick="resolveBbz(1)" class="fun-btn py-5 px-12 rounded-2xl text-2xl">A Takımı Seçti</button>
+                                <button onclick="resolveBbz(2)" class="fun-btn-pink py-5 px-12 rounded-2xl text-2xl">B Takımı Seçti</button>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= VIEW 9.0: OYUN PARKI KRALI KURULUM ================= -->
+        <div id="view-tycoon-setup" class="view text-center">
+            <div class="glass p-10 max-w-4xl mx-auto animate-pop-in">
+                <button onclick="showView('dashboard')" class="text-slate-400 hover:text-indigo-500 font-bold tracking-widest text-sm uppercase absolute top-6 left-6">← Geri Dön</button>
+                <h2 class="text-4xl font-display text-indigo-500 mb-2 mt-4">Karakter Seçimi</h2>
+                <p class="text-slate-600 font-bold mb-8">Oyuna başlamadan önce takımlarınız için sevimli birer karakter seçin.</p>
+                
+                <div class="grid md:grid-cols-2 gap-8 mb-10">
+                    <div class="bg-blue-50 p-6 rounded-3xl border-4 border-blue-200">
+                        <h3 class="text-blue-500 font-display text-2xl mb-4">A Takımı Karakteri</h3>
+                        <div class="text-7xl mb-4 h-24 flex items-center justify-center filter drop-shadow-md" id="setup-token-a">🦄</div>
+                        <div class="flex flex-wrap justify-center gap-2 max-w-xs mx-auto" id="setup-grid-a"></div>
+                    </div>
+                    <div class="bg-pink-50 p-6 rounded-3xl border-4 border-pink-200">
+                        <h3 class="text-pink-500 font-display text-2xl mb-4">B Takımı Karakteri</h3>
+                        <div class="text-7xl mb-4 h-24 flex items-center justify-center filter drop-shadow-md" id="setup-token-b">🦖</div>
+                        <div class="flex flex-wrap justify-center gap-2 max-w-xs mx-auto" id="setup-grid-b"></div>
+                    </div>
+                </div>
+                <button onclick="confirmTycoonSetup()" class="bg-indigo-500 text-white border-b-4 border-indigo-700 hover:bg-indigo-400 active:border-b-0 active:translate-y-1 font-bold text-2xl py-4 px-12 rounded-full shadow-lg transition-all font-display tracking-widest">Oyunu Başlat</button>
+            </div>
+        </div>
+
+        <!-- ================= VIEW 9.1: OYUN PARKI KRALI (Tycoon 6x6) ================= -->
+        <div id="view-tycoon" class="view">
+            <div class="glass p-6 md:p-10 relative max-w-6xl mx-auto">
+                <div class="flex justify-between items-center mb-6">
+                    <button onclick="showView('dashboard')" class="text-slate-400 hover:text-indigo-500 font-bold tracking-widest text-sm uppercase flex items-center gap-2">← Geri Dön</button>
+                    <div class="text-3xl font-display text-indigo-500">Oyun Parkı Kralı</div>
+                </div>
+
+                <div class="grid lg:grid-cols-4 gap-8">
+                    <div class="lg:col-span-1 space-y-6">
+                        <div class="bg-blue-50 border-4 border-blue-300 p-6 rounded-3xl shadow-sm relative overflow-hidden transition-all" id="tyc-panel-0">
+                            <h3 class="text-blue-600 font-display text-xl mb-1 uppercase tracking-widest flex items-center justify-between">
+                                <span>A Takımı</span>
+                                <div id="tyc-p0-icon" class="bg-white rounded-full w-12 h-12 flex items-center justify-center border-2 border-blue-200 shadow-sm text-2xl">🦄</div>
+                            </h3>
+                            <div class="text-4xl font-black text-slate-800 font-display mt-2"><span id="tyc-score-0">100</span> Altın</div>
+                        </div>
+                        
+                        <div class="bg-pink-50 border-4 border-pink-300 p-6 rounded-3xl shadow-sm relative overflow-hidden opacity-50 transition-all" id="tyc-panel-1">
+                            <h3 class="text-pink-600 font-display text-xl mb-1 uppercase tracking-widest flex items-center justify-between">
+                                <span>B Takımı</span>
+                                <div id="tyc-p1-icon" class="bg-white rounded-full w-12 h-12 flex items-center justify-center border-2 border-pink-200 shadow-sm text-2xl">🦖</div>
+                            </h3>
+                            <div class="text-4xl font-black text-slate-800 font-display mt-2"><span id="tyc-score-1">100</span> Altın</div>
+                        </div>
+
+                        <div class="bg-white p-5 rounded-2xl border-2 border-slate-200 text-sm text-slate-600 shadow-sm">
+                            <h4 class="font-bold text-indigo-500 mb-2 uppercase tracking-widest border-b border-slate-100 pb-1 font-display">Nasıl Oynanır?</h4>
+                            <ul class="list-disc pl-4 space-y-2 font-bold">
+                                <li>Boş bir yere gelirsen, soruyu bil ve orayı satın al!</li>
+                                <li>Başkasına ait yere gelirsen kira ödersin.</li>
+                                <li>Paran biterse bankadan <strong>borç</strong> alırsın (eksi puana düşersin). Oyundan çıkmazsın!</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-3 relative">
+                        <div class="tycoon-board bg-slate-50 p-3 rounded-3xl border-4 border-slate-200 shadow-inner" id="tycoon-board-grid">
+                            <!-- Spaces injected by JS -->
+                            
+                            <div class="tycoon-center text-center relative z-0">
+                                <h3 class="text-3xl font-display text-blue-500 mb-2 tracking-widest uppercase drop-shadow-sm" id="tyc-turn-indicator">A Takımının Sırası</h3>
+                                <p class="text-slate-500 text-sm mb-6 font-bold" id="tyc-status-text">Zar atmak için hazırsın.</p>
+                                
+                                <div class="bg-white text-slate-800 w-24 h-24 rounded-3xl flex items-center justify-center text-6xl font-black shadow-[0_8px_0_#cbd5e1] mb-8 border-4 border-slate-200" id="tyc-dice-display">
+                                    🎲
+                                </div>
+
+                                <button onclick="rollTycoonDice()" id="tyc-roll-btn" class="fun-btn py-4 px-10 rounded-full text-2xl font-display tracking-widest w-full max-w-xs shadow-lg">
+                                    ZAR AT
+                                </button>
+                            </div>
+
+                            <div id="token-0" class="player-token">🦄</div>
+                            <div id="token-1" class="player-token">🦖</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tyc-modal" class="hidden fixed inset-0 bg-slate-900/90 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+                    <div class="bg-white p-8 md:p-12 rounded-3xl border-8 border-indigo-400 max-w-2xl w-full text-center relative shadow-2xl">
+                        <div id="tyc-modal-header" class="text-indigo-500 font-bold uppercase tracking-[0.2em] mb-4 text-sm bg-indigo-50 py-2 rounded-lg"></div>
+                        <h3 id="tyc-modal-title" class="text-3xl md:text-4xl font-display text-slate-800 mb-6"></h3>
+                        <p id="tyc-modal-desc" class="text-xl text-slate-600 mb-8 font-bold leading-relaxed"></p>
+                        
+                        <div id="tyc-options-area" class="grid gap-4 mb-6"></div>
+                        
+                        <div id="tyc-action-area" class="hidden"></div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ================= SONUÇ (RESULTS) EKRANI ================= -->
+        <div id="view-results" class="view text-center">
+            <div class="glass p-12 max-w-2xl mx-auto animate-pop-in border-t-8 border-yellow-400">
+                <div class="text-8xl mb-8 drop-shadow-md" id="results-icon">🎉</div>
+                <h2 class="text-5xl font-display text-blue-600 mb-4">Oyun Bitti!</h2>
+                
+                <div id="results-message" class="text-2xl text-slate-600 mb-10 font-bold"></div>
+                
+                <button onclick="showView('dashboard')" class="w-full fun-btn py-5 rounded-2xl text-2xl tracking-widest uppercase font-display shadow-lg">Ana Menüye Dön</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- SCRIPTS -->
+    <script>
+        // ==========================================
+        // 3. SINIF VERİ BANKASI
+        // ==========================================
+        
+        // 1. Hızlı Cevap / Kelime Avı (Vocab)
+        const vocabData = [
+            { word: "Kumbara", def: "İçinde para biriktirdiğimiz, küçük deliği olan kutu." },
+            { word: "Sonbahar", def: "Ağaçların yaprak döktüğü, kıştan önceki mevsim. Eş anlamlısı 'Güz'dür." },
+            { word: "Bölünen", def: "Bölme işleminde paylaştırılan veya gruplara ayrılan en büyük sayıdır." },
+            { word: "Bölen", def: "Bölme işleminde bir sayının kaç eşit parçaya ayrılacağını gösteren sayıdır." },
+            { word: "Bölüm", def: "Bölme işlemi sonucunda ortaya çıkan, her bir gruba düşen sayıdır." },
+            { word: "Kalan", def: "Bölme işleminde paylaştırılamayan ve artan sayıdır." },
+            { word: "Lira", def: "Türkiye'nin para birimidir. Kısaltması TL'dir." },
+            { word: "Kuruş", def: "1 Liradan küçük olan alışverişlerimizde kullandığımız para birimidir (kr)." },
+            { word: "Kitaplık", def: "İçine okuduğumuz kitapları dizdiğimiz mobilya." },
+            { word: "Mağaza", def: "İçinde alışveriş yaptığımız, eşya veya kıyafet satılan yer." },
+            { word: "Oyuncak", def: "Çocukların oynaması ve eğlenmesi için yapılan eşya." },
+            { word: "Kermes", def: "Okullarda veya derneklerde yardım amacıyla yiyecek ve eşya satılan etkinlik." },
+            { word: "Kim", def: "Bir eylemi yapan kişiyi bulmak için sorulan soru." },
+            { word: "Nerede", def: "Bir eylemin yapıldığı mekanı/yeri bulmak için sorulan soru." },
+            { word: "Nasıl", def: "Bir eylemin yapılma şeklini veya durumunu soran soru." }
+        ];
+
+        // 2. Hafıza Eşleştirme (Memory Match)
+        const memoryPairsData = [
+            { id: 1, text: "Kim?" }, { id: 1, text: "Şahıs/Kişi" },
+            { id: 2, text: "Ne Zaman?" }, { id: 2, text: "Zaman/Saat" },
+            { id: 3, text: "Nerede?" }, { id: 3, text: "Mekan/Yer" },
+            { id: 4, text: "Nasıl?" }, { id: 4, text: "Durum/Biçim" },
+            { id: 5, text: "1 Lira" }, { id: 5, text: "100 Kuruş" },
+            { id: 6, text: "30 ÷ 5" }, { id: 6, text: "6" },
+            { id: 7, text: "275 kuruş" }, { id: 7, text: "2 Lira 75 Kuruş" },
+            { id: 8, text: "Artan sayı" }, { id: 8, text: "Kalan" }
+        ];
+
+        // 3. Balonu Kurtar (Defuse - Multiple Choice)
+        const bombQuestions = [
+            { q: "2 tane 20 TL, 3 tane 10 TL ve 1 tane 5 TL'si olan Akın'ın _____ lirası vardır.", a: "75", w1: "70", w2: "80" },
+            { q: "Orman cini _____ birer altın balta göndermiş. (Kime sorusunun cevabı)", a: "herkese", w1: "hiçbir yere", w2: "ormana" },
+            { q: "Bölme işleminde paylaştırılamayan, artan sayıya _____ denir.", a: "kalan", w1: "bölüm", w2: "bölen" },
+            { q: "1 Lira her zaman _____ kuruştur.", a: "100", w1: "10", w2: "50" },
+            { q: "'Küçük Mustafa 1881'de doğdu.' cümlesinde _____ sorusunun cevabı YOKTUR.", a: "Nasıl", w1: "Kim", w2: "Ne zaman" },
+            { q: "40'ı 5'e bölersek bölüm _____ olur.", a: "8", w1: "7", w2: "9" },
+            { q: "Bir bölme işleminde bölen 5, bölüm 12 ise bölünen sayı _____ olur.", a: "60", w1: "54", w2: "56" },
+            { q: "36'yı 4'e bölersek sonuç _____ çıkar.", a: "9", w1: "8", w2: "7" },
+            { q: "Tanesi 5 Lira olan muzdan 7 tane alırsam manava _____ lira öderim.", a: "35", w1: "30", w2: "40" },
+            { q: "'Güneşli bir sonbahar sabahıydı.' cümlesinde _____ sorusunun cevabı vardır.", a: "Ne zaman", w1: "Nerede", w2: "Kim" }
+        ];
+
+        // 4. Süper Cümle (Sentence Clash)
+        const sentenceGroups = [
+            { words: ["Kumbara", "Para"], example: "Ali, bayramda topladığı paraları kumbarasına attı." },
+            { words: ["Bölünen", "Kalan"], example: "Bölme işleminde kalan sayı hiçbir zaman bölenden büyük olamaz." },
+            { words: ["Kermes", "Okul"], example: "Cuma günü okulumuzda kermes yapılacağı için çok heyecanlıyım." },
+            { words: ["Sonbahar", "Sabah"], example: "Güneşli bir sonbahar sabahında erkenden uyandım." },
+            { words: ["Hediye", "Mağaza"], example: "Anneme hediye almak için büyük bir mağazaya gittik." },
+            { words: ["Lira", "Kuruş"], example: "Marketten aldığım sakız 1 lira 50 kuruş tuttu." },
+            { words: ["Ağaç", "Su"], example: "Köyde su olmadığı için kimse ağaç dikemiyordu." },
+            { words: ["Oyuncak", "Para Üstü"], example: "Oyuncakçıya 50 Lira verdim ve 10 Lira para üstü aldım." }
+        ];
+
+        // 5. Büyük Yarışma (Jeopardy)
+        const jeopardyCategories = [
+            {
+                name: "Paralarımız",
+                questions: [
+                    { q: "5 tane 1 Lira kaç lira eder?", a: "5 Lira" },
+                    { q: "300 kuruş kaç liradır?", a: "3 Lira" },
+                    { q: "Tanesi 5 Lira olan muzdan 7 tane alırsam kaç lira öderim?", a: "35 Lira (5 x 7 = 35)" },
+                    { q: "3 tane 25 kuruş kaç kuruş eder?", a: "75 Kuruş" }
+                ]
+            },
+            {
+                name: "Bölme İşlemi",
+                questions: [
+                    { q: "32'yi 4'e bölersek bölüm kaç çıkar?", a: "8 (Çünkü 8x4=32)" },
+                    { q: "80'i 10'a bölüp yarısını alırsak sonuç ne olur?", a: "4 (80/10=8, 8'in yarısı 4)" },
+                    { q: "Bir bölme işleminde bölen 5, bölüm 12 ise bölünen kaçtır?", a: "60 (5 x 12 = 60)" },
+                    { q: "36 tane bloğu 8'erli gruplara ayırırsak kaç tane blok dışarıda kalır (artar)?", a: "4 blok artar (36'nın içinde 4 tane 8 var, 32 yapar. 4 artar.)" }
+                ]
+            },
+            {
+                name: "5N1K",
+                questions: [
+                    { q: "'Cuma günü okulda kermes yapılacak.' Nerede?", a: "Okulda" },
+                    { q: "'Güneşli bir sonbahar sabahıydı.' Ne zaman?", a: "Sonbahar sabahı" },
+                    { q: "'Küçük Mustafa Selanik'te doğdu.' Kim?", a: "Küçük Mustafa" },
+                    { q: "Eylemin yapıldığı nedeni veya sebebi soran soru kelimesi nedir?", a: "Niçin? / Neden?" }
+                ]
+            },
+            {
+                name: "Kelime & Türkçe",
+                questions: [
+                    { q: "'Kitaplık' kelimesi kaç hecedir?", a: "3 hece (Ki-tap-lık)" },
+                    { q: "'Sonbahar' kelimesinin eş anlamlısı nedir?", a: "Güz" },
+                    { q: "Bir cümlede işi, oluşu veya hareketi bildiren, cümlenin sonuna konan kelimelere ne ad verilir?", a: "Yüklem (veya Eylem)" },
+                    { q: "'Herkese' kelimesi hangi sorunun cevabıdır? (Örnek: Altınları herkese dağıttı.)", a: "Kime?" }
+                ]
+            }
+        ];
+
+        // 6. Bilgi Milyoneri
+        const mogulQuestions = [
+            { q: "Ali kumbarasında 5 tane 1 lira, 2 tane 50 kuruş, 3 tane 25 kuruş ve 1 tane 10 kuruş biriktirmiştir. Toplam parası ne kadardır?", options: ["6 lira 85 kuruş", "5 lira 75 kuruş", "7 lira 10 kuruş", "6 lira 25 kuruş"], ans: 0 },
+            { q: "Can bakkaldan 3 TL'ye çikolata, 2 TL'ye cips, 1 TL'ye süt aldı. Kasaya 10 TL verdi. Ne kadar para üstü alır?", options: ["4 TL", "3 TL", "5 TL", "6 TL"], ans: 0 },
+            { q: "Kalansız bir bölme işleminde bölen 4, bölüm 18 ise bölünen sayı kaçtır?", options: ["72", "64", "80", "70"], ans: 0 },
+            { q: "Aşağıdaki cümlelerin hangisinde 'Nasıl?' sorusunun cevabı vardır?", options: ["Ayşegül odasında sessiz bir şekilde ders çalışıyordu.", "Okulun son günü arkadaşlara gittik.", "Akşamın geç saatlerine kadar çalıştık.", "Mustafa 1881'de doğdu."], ans: 0 },
+            { q: "Orman cini 'herkese' birer altın balta göndermiş. Altı çizili ifade (herkese) hangi sorunun cevabıdır?", options: ["Kime?", "Kim?", "Nerede?", "Nasıl?"], ans: 0 },
+            { q: "500 tane ceviz 10 tane çuvala eşit olarak paylaştırıldığında her çuvalda kaç ceviz olur?", options: ["50", "5", "500", "100"], ans: 0 },
+            { q: "Aylin eve aldığı kitaplık için önce 150 lira, sonra 120 lira ödemiştir. Toplam kaç lira ödemiştir?", options: ["270 lira", "250 lira", "300 lira", "120 lira"], ans: 0 },
+            { q: "Serap Hanım mağazaya 75 TL ödemesi gerekiyor. Hangi paraları verirse tam ödemiş olur?", options: ["3 tane 20 TL, 1 tane 10 TL ve 1 tane 5 TL", "4 tane 20 TL", "2 tane 50 TL", "7 tane 10 TL"], ans: 0 },
+            { q: "Bir çiçekçide güllerin tanesi 5 TL. Aslı 3 gül aldı ve 40 TL verdi. Para üstü ne kadardır?", options: ["25 TL", "15 TL", "20 TL", "35 TL"], ans: 0 },
+            { q: "600 kuruş, kaç liraya eşittir?", options: ["6 Lira", "60 Lira", "600 Lira", "3 Lira"], ans: 0 }
+        ];
+
+        // 7. Şans Kutuları (Baamboozle)
+        const baamData = [
+            { type: 'q', q: "275 kuruş kaç lira kaç kuruştur?", a: "2 Lira 75 Kuruş" },
+            { type: 'q', q: "70 ÷ 7 işlemi kaça eşittir?", a: "10" },
+            { type: 'q', q: "32 bôngü 4 vazoya eşit olarak koymak istiyoruz. Her vazoda kaç çiçek olur?", a: "8 (32 ÷ 4 = 8)" },
+            { type: 'q', q: "Bir mağazada 40 TL olan oyuncaklardan 6 tane aldım. Kaç lira öderim?", a: "240 TL (40 x 6 = 240)" },
+            { type: 'q', q: "'Güneşli bir sonbahar sabahıydı.' Bu cümlede hangi sorunun cevabı vardır?", a: "Ne zaman?" },
+            { type: 'q', q: "1 Liranın içinde kaç tane 50 kuruş vardır?", a: "2 tane" },
+            { type: 'q', q: "Bölme işleminde kalan sayı, bölen sayıdan her zaman ne olmalıdır?", a: "Küçük olmalıdır." },
+            { type: 'q', q: "'Cuma günü okulda kermes yapılacak.' cümlesinde hangi sorunun cevabı YOKTUR?", a: "Kim?" },
+            { type: 'q', q: "Fiyatı 72 TL olan pantolonu 6 ay taksitle alırsam, her ay kaç TL öderim?", a: "12 TL (72 ÷ 6 = 12)" },
+            { type: 'q', q: "10 Liranın içinde kaç tane 1 Lira vardır?", a: "10 tane" },
+            { type: 'q', q: "260 tane yumurta 13 tane sepete eşit olarak dağıtılırsa bir sepette kaç yumurta olur?", a: "20 yumurta" },
+            { type: 'q', q: "'Nasıl' sorusuna cevap veren bir kelime söyle.", a: "Hızlıca, yavaşça, güzelce vb." },
+
+            // Power-ups (Şans Kartları)
+            { type: 'p', action: 'gain', amount: 50, title: '⭐ Yıldız Yağmuru!', desc: 'Öğretmeninden aferin aldın. 50 puan kazandın!' },
+            { type: 'p', action: 'lose', amount: 25, title: '✏️ Silgin Kayboldu!', desc: 'Sınavda silgi ararken vakit kaybettin. 25 puan gitti.' },
+            { type: 'p', action: 'steal', amount: 50, title: '🍔 Kantin Sırası!', desc: 'Kantinde rakip takımın önüne geçtin. Onlardan 50 puan çal.' },
+            { type: 'p', action: 'swap', amount: 0, title: '🔄 Yer Değiştirme!', desc: 'Sınıfta yerler değişti! Karşı takımla puanlarını takas et.' },
+            { type: 'p', action: 'bankrupt', amount: 0, title: '🔔 Teneffüs Zili Çaldı!', desc: 'Dikkatin dağıldı ve tüm soruları unuttun. Puanın SIFIRLANDI!' },
+            { type: 'p', action: 'gain', amount: 100, title: '💯 100 Tam Puan!', desc: 'Matematik sınavından 100 aldın! Harikasın, 100 puan kazandın!' }
+        ];
+
+        // 8. Oyun Parkı Kralı (Tycoon 6x6)
+        const tycoonSpaces = [
+            { id: 0, name: "BAŞLANGIÇ", type: "corner", icon: "🎈", col: 1, row: 1 },
+            { id: 1, name: "Salıncak", type: "prop", color: "#fca5a5", icon: "🪀", col: 2, row: 1, cost: 10, rent: 5 },
+            { id: 2, name: "Şans Kartı", type: "chance", icon: "🎁", col: 3, row: 1 },
+            { id: 3, name: "Kaydırak", type: "prop", color: "#fca5a5", icon: "🛝", col: 4, row: 1, cost: 15, rent: 8 },
+            { id: 4, name: "Kum Havuzu", type: "prop", color: "#fca5a5", icon: "🏖️", col: 5, row: 1, cost: 20, rent: 10 },
+            { id: 5, name: "DONDURMA AL", type: "penalty", icon: "🍦", col: 6, row: 1 },
+            { id: 6, name: "Kütüphane", type: "prop", color: "#93c5fd", icon: "📚", col: 6, row: 2, cost: 25, rent: 12 },
+            { id: 7, name: "Kitap Gecikmesi", type: "tax", icon: "📖", col: 6, row: 3 },
+            { id: 8, name: "Okuma Köşesi", type: "prop", color: "#93c5fd", icon: "🛋️", col: 6, row: 4, cost: 30, rent: 15 },
+            { id: 9, name: "Şans Kartı", type: "chance", icon: "🎁", col: 6, row: 5 },
+            { id: 10, name: "OYUN SAATİ", type: "bonus", icon: "🎮", col: 6, row: 6 },
+            { id: 11, name: "Basketbol P.", type: "prop", color: "#86efac", icon: "🏀", col: 5, row: 6, cost: 35, rent: 18 },
+            { id: 12, name: "Top Patladı", type: "tax", icon: "💥", col: 4, row: 6 },
+            { id: 13, name: "Futbol Sahası", type: "prop", color: "#86efac", icon: "⚽", col: 3, row: 6, cost: 40, rent: 20 },
+            { id: 14, name: "Masa Tenisi", type: "prop", color: "#86efac", icon: "🏓", col: 2, row: 6, cost: 45, rent: 22 },
+            { id: 15, name: "ÖDEV ZAMANI", type: "penalty", icon: "📝", col: 1, row: 6 },
+            { id: 16, name: "Resim Atölyesi", type: "prop", color: "#fde047", icon: "🎨", col: 1, row: 5, cost: 50, rent: 25 },
+            { id: 17, name: "Şans Kartı", type: "chance", icon: "🎁", col: 1, row: 4 },
+            { id: 18, name: "Müzik Odası", type: "prop", color: "#fde047", icon: "🎸", col: 1, row: 3, cost: 60, rent: 30 },
+            { id: 19, name: "Boya Bitti", type: "tax", icon: "🖌️", col: 1, row: 2 }
+        ];
+
+        const tycoonQuiz = [
+            { q: "40'ı 8'e bölersek kaç çıkar?", opts: ["5", "6", "4"], a: 0 },
+            { q: "10 Lira'nın içinde kaç tane 5 Lira vardır?", opts: ["5 tane", "2 tane", "10 tane"], a: 1 },
+            { q: "'Güneşli bir sonbahar sabahıydı.' Hangi sorunun cevabı vardır?", opts: ["Ne zaman?", "Nerede?", "Nasıl?"], a: 0 },
+            { q: "275 kuruş, kaç lira kaç kuruştur?", opts: ["2 Lira 75 Kuruş", "27 Lira 5 Kuruş", "7 Lira 25 Kuruş"], a: 0 },
+            { q: "Bölen 5, Bölüm 12 ise Bölünen kaçtır?", opts: ["50", "60", "70"], a: 1 },
+            { q: "'Küçük Mustafa Selanik'te doğdu.' Cümlesinde 'Selanik'te' hangi sorunun cevabıdır?", opts: ["Kim?", "Ne zaman?", "Nerede?"], a: 2 },
+            { q: "1 Lira kaç kuruştur?", opts: ["10 Kuruş", "100 Kuruş", "50 Kuruş"], a: 1 },
+            { q: "36'yı 4'e bölersek sonuç ne olur?", opts: ["8", "9", "7"], a: 1 },
+            { q: "Kalan her zaman bölenden büyük mü olmalıdır, küçük mü?", opts: ["Küçük olmalıdır", "Büyük olmalıdır", "Eşit olmalıdır"], a: 0 },
+            { q: "Tanesi 5 Lira olan muzdan 7 tane alırsam kaç lira öderim?", opts: ["30", "35", "40"], a: 1 }
+        ];
+
+        const tycoonChance = [
+            { title: "Harçlık Aldın!", desc: "Bayramda deden sana harçlık verdi. 50 Altın kazandın!", change: 50 },
+            { title: "Silgin Kayboldu!", desc: "Kırtasiyeden yeni silgi almak zorunda kaldın. 20 Altın öde.", change: -20 },
+            { title: "Kantin Sırası!", desc: "Kantinde arkadaşına tost ısmarladın. 30 Altın öde.", change: -30 },
+            { title: "Yarışma Birincisi!", desc: "Matematik yarışmasında 1. oldun! Ödül olarak 100 Altın kazandın.", change: 100 },
+            { title: "Kitap Hediyesi", desc: "Doğum gününde sana kitap aldılar ama sen parasını biriktirdin. 40 Altın kazandın.", change: 40 },
+            { title: "Kalemlerin Kırıldı", desc: "Bütün renkli kalemlerin kırıldı, yenisini alman gerek. 50 Altın öde.", change: -50 }
+        ];
+
+        // ==========================================
+        // GLOBAL DEĞİŞKENLER VE FONKSİYONLAR
+        // ==========================================
+        let currentGame = '';
+        let score = 0;
+        let globalTimerInterval;
+
+        function shuffleArray(array) {
+            let curId = array.length;
+            while (0 !== curId) {
+                let randId = Math.floor(Math.random() * curId);
+                curId -= 1;
+                let tmp = array[curId]; array[curId] = array[randId]; array[randId] = tmp;
+            }
+            return array;
+        }
+
+        function showView(viewId) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById('view-' + viewId).classList.add('active');
+            clearInterval(globalTimerInterval); 
+        }
+
+        function startGame(type) {
+            currentGame = type;
+            score = 0;
+            if (type === 'speedrun') initSpeedRun();
+            if (type === 'scrambler') initHangman();
+            if (type === 'sentence') initSentenceGame();
+            if (type === 'jeopardy') initJeopardy();
+            if (type === 'restoration') initRestoration();
+            if (type === 'defuse') initDefuse();
+            if (type === 'millionaire') initMillionaire();
+            if (type === 'baamboozle') initBaamboozle();
+            if (type === 'tycoon') showTycoonSetup();
+        }
+
+        function endGame(message) {
+            clearInterval(globalTimerInterval);
+            document.getElementById('results-message').innerHTML = message;
+            showView('results');
+        }
+
+        // ==========================================
+        // OYUN 1: HIZLI CEVAP
+        // ==========================================
+        let srTimeLeft = 60, srCurrentWord = null, srDeck = [];
+        function initSpeedRun() {
+            srTimeLeft = 60; score = 0; srDeck = shuffleArray([...vocabData]);
+            updateSrUI(); showView('speedrun'); nextSrQuestion();
+            globalTimerInterval = setInterval(() => {
+                srTimeLeft--; updateSrUI();
+                if (srTimeLeft <= 0) endGame("Süre bitti! Harika yarıştın. <br><br> Toplam Puanın: <span class='text-blue-500 font-display text-4xl'>" + score + "</span>");
+            }, 1000);
+        }
+        function updateSrUI() {
+            document.getElementById('sr-score').textContent = `Puan: ${score}`;
+            document.getElementById('sr-time-text').textContent = srTimeLeft;
+            const bar = document.getElementById('sr-timer-bar');
+            bar.style.width = `${(srTimeLeft / 60) * 100}%`;
+            bar.className = 'timer-bar ' + (srTimeLeft <= 10 ? 'timer-danger' : srTimeLeft <= 20 ? 'timer-warning' : '');
+        }
+        function nextSrQuestion() {
+            const playArea = document.getElementById('sr-play-area');
+            playArea.classList.remove('animate-pop-in'); void playArea.offsetWidth; playArea.classList.add('animate-pop-in');
+            if (srDeck.length === 0) srDeck = shuffleArray([...vocabData]);
+            srCurrentWord = srDeck.pop();
+            
+            const availableWrong = shuffleArray(vocabData.filter(v => v.word !== srCurrentWord.word));
+            const uniqueWrong = []; const seen = new Set([srCurrentWord.word]);
+            for(let w of availableWrong) { if(!seen.has(w.word)) { uniqueWrong.push(w); seen.add(w.word); } if(uniqueWrong.length>=3) break; }
+            const options = shuffleArray([srCurrentWord, ...uniqueWrong]);
+
+            document.getElementById('sr-definition').textContent = `${srCurrentWord.def}`;
+            const container = document.getElementById('sr-options'); container.innerHTML = '';
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "bg-white text-blue-600 border-b-4 border-blue-200 hover:bg-blue-50 active:translate-y-1 active:border-b-0 font-bold py-5 px-6 rounded-2xl transition-all capitalize font-display text-2xl shadow-sm";
+                btn.textContent = opt.word;
+                btn.onclick = () => {
+                    if(opt.word === srCurrentWord.word) {
+                        score+=10; srTimeLeft = Math.min(60, srTimeLeft+2);
+                        btn.className = "bg-green-500 text-white font-bold py-5 px-6 rounded-2xl shadow-md capitalize font-display border-b-4 border-green-700 text-2xl";
+                        updateSrUI(); setTimeout(nextSrQuestion, 400);
+                    } else {
+                        score = Math.max(0, score-5); srTimeLeft = Math.max(0, srTimeLeft-3);
+                        btn.className = "bg-red-500 text-white font-bold py-5 px-6 rounded-2xl shadow-md capitalize animate-shake opacity-50 cursor-not-allowed font-display border-b-4 border-red-700 text-2xl";
+                        btn.disabled = true; updateSrUI();
+                        if(srTimeLeft<=0) endGame("Süre bitti! <br><br> Toplam Puanın: <span class='text-blue-500 font-display text-4xl'>" + score + "</span>");
+                    }
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        // ==========================================
+        // OYUN 2: KELİME AVI (Hangman)
+        // ==========================================
+        let scWords = [], scCurrentIndex = 0, scTargetWord = '', scGuessedLetters = new Set(), scLives = 6;
+        const ALPHABET = "ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ".split('');
+        function initHangman() {
+            score = 0; scCurrentIndex = 0;
+            const uniqueSet = []; const seen = new Set();
+            for(let item of shuffleArray([...vocabData])) { if(!seen.has(item.word)){ seen.add(item.word); uniqueSet.push(item); } if(uniqueSet.length>=5) break; }
+            scWords = uniqueSet;
+            showView('scrambler'); loadHangmanLevel();
+        }
+        function loadHangmanLevel() {
+            if (scCurrentIndex >= scWords.length) { 
+                score += 50; 
+                endGame("Tebrikler! Bütün kelimeleri buldun. <br><br> Puanın: <span class='text-pink-500 font-display text-4xl'>" + score + "</span>"); 
+                return; 
+            }
+            document.getElementById('sc-progress').textContent = `Kelime ${scCurrentIndex + 1} / 5`;
+            document.getElementById('sc-score').textContent = `Puan: ${score}`;
+            const obj = scWords[scCurrentIndex]; 
+            // Replace Turkish characters to upper safely
+            scTargetWord = obj.word.toLocaleUpperCase('tr-TR'); 
+            scGuessedLetters.clear(); scLives = 6;
+            document.getElementById('sc-definition').textContent = `${obj.def}`;
+            document.getElementById('sc-play-area').classList.remove('animate-pop-in'); void document.getElementById('sc-play-area').offsetWidth; document.getElementById('sc-play-area').classList.add('animate-pop-in');
+            renderHangmanUI();
+        }
+        function renderHangmanUI() {
+            document.getElementById('sc-score').textContent = `Puan: ${score}`;
+            const livesDiv = document.getElementById('sc-lives-display'); livesDiv.innerHTML = '';
+            for(let i=0; i<6; i++) { livesDiv.innerHTML += `<span class="text-3xl ${i < scLives ? '' : 'opacity-20 grayscale'}">🎈</span>`; }
+            const slotsContainer = document.getElementById('sc-target-slots'); slotsContainer.innerHTML = '';
+            let allRevealed = true;
+            for (let char of scTargetWord) {
+                const slot = document.createElement('div');
+                if (char === ' ' || char === '-') { slot.className = "letter-tile empty border-none bg-transparent"; slot.textContent = char; }
+                else if (scGuessedLetters.has(char)) { slot.className = "letter-tile filled"; slot.textContent = char; }
+                else { slot.className = "letter-tile empty"; slot.textContent = ''; allRevealed = false; }
+                slotsContainer.appendChild(slot);
+            }
+            const poolContainer = document.getElementById('sc-letters-pool'); poolContainer.innerHTML = '';
+            ALPHABET.forEach(l => {
+                const btn = document.createElement('button');
+                const isGuessed = scGuessedLetters.has(l);
+                btn.className = `w-10 h-12 m-1 font-bold rounded-xl text-xl transition-all font-display ${isGuessed ? (scTargetWord.includes(l)?'bg-green-500 text-white opacity-50 cursor-not-allowed border-b-4 border-green-700':'bg-red-500 text-white opacity-50 cursor-not-allowed border-b-4 border-red-700') : 'bg-slate-100 text-slate-700 hover:bg-slate-200 active:scale-95 border-b-4 border-slate-300'}`;
+                btn.textContent = l; btn.disabled = isGuessed || scLives<=0 || allRevealed;
+                if(!btn.disabled) btn.onclick = () => { 
+                    scGuessedLetters.add(l); 
+                    if(!scTargetWord.includes(l)){ scLives--; score=Math.max(0,score-5); document.getElementById('sc-play-area').classList.add('animate-shake'); setTimeout(()=>document.getElementById('sc-play-area').classList.remove('animate-shake'),400); } else { score+=10; } 
+                    renderHangmanUI(); 
+                };
+                poolContainer.appendChild(btn);
+            });
+            if (allRevealed) {
+                score += 20; 
+                setTimeout(()=>{scCurrentIndex++; loadHangmanLevel();}, 1200);
+            } else if (scLives <= 0) {
+                slotsContainer.innerHTML = '';
+                for (let char of scTargetWord) { const slot = document.createElement('div'); slot.className = "letter-tile filled"; slot.style.background="linear-gradient(to bottom right, #ef4444, #b91c1c)"; slot.style.borderColor="#fca5a5"; slot.style.color="#fff"; slot.textContent = char; slotsContainer.appendChild(slot); }
+                setTimeout(()=>{scCurrentIndex++; loadHangmanLevel();}, 2000);
+            }
+        }
+        function scramblerHint() {
+            const unrevealed = scTargetWord.split('').filter(char => char !== ' ' && char !== '-' && !scGuessedLetters.has(char));
+            if (unrevealed.length > 0 && scLives > 1) {
+                scGuessedLetters.add(unrevealed[Math.floor(Math.random() * unrevealed.length)]);
+                scLives--; score = Math.max(0, score - 5);
+                document.getElementById('sc-play-area').classList.add('animate-shake'); setTimeout(() => document.getElementById('sc-play-area').classList.remove('animate-shake'), 400);
+                renderHangmanUI();
+            } else if (scLives <= 1) { alert("İpucu almak için yeterli balonun kalmadı!"); }
+        }
+        function scramblerReveal() { scTargetWord.split('').forEach(c => scGuessedLetters.add(c)); score = Math.max(0, score - 15); renderHangmanUI(); }
+
+        // ==========================================
+        // OYUN 3: HAFIZA EŞLEŞTİRME
+        // ==========================================
+        let resFlipped = [], resMatches = 0;
+        let resTimeLeft = 90, resInitial = 90, resIsRunning = false;
+
+        function initRestoration() {
+            resMatches = 0; resFlipped = []; 
+            document.getElementById('res-score').textContent = `Eşleşme: 0 / 8`;
+            resetResTimer();
+            showView('restoration');
+            
+            const grid = document.getElementById('res-grid'); 
+            grid.innerHTML = '';
+            grid.classList.add('opacity-50', 'pointer-events-none');
+            
+            shuffleArray([...memoryPairsData]).forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = "perspective-1000 w-full h-24 md:h-32 cursor-pointer";
+                card.innerHTML = `
+                    <div class="relative w-full h-full transform-style-3d transition-transform duration-500" id="res-card-inner-${index}" data-id="${item.id}">
+                        <div class="absolute w-full h-full backface-hidden bg-green-400 rounded-2xl border-4 border-green-200 shadow-md flex items-center justify-center text-5xl">❓</div>
+                        <div class="absolute w-full h-full backface-hidden rotate-y-180 bg-white rounded-2xl border-4 border-green-500 shadow-md flex items-center justify-center p-2 text-center">
+                            <span class="text-green-800 font-bold font-display ${item.text.length > 10 ? 'text-sm md:text-base' : 'text-lg md:text-xl'}">${item.text}</span>
+                        </div>
+                    </div>
+                `;
+                card.onclick = () => handleResClick(index);
+                grid.appendChild(card);
+            });
+        }
+
+        function updateResTimerDisplay() {
+            const d = document.getElementById('res-timer-display');
+            let m = Math.floor(resTimeLeft / 60).toString().padStart(2, '0');
+            let s = (resTimeLeft % 60).toString().padStart(2, '0');
+            d.innerText = `${m}:${s}`;
+            if(resTimeLeft <= 10 && resTimeLeft > 0) { d.classList.add('text-red-500'); d.classList.remove('text-slate-700'); } 
+            else { d.classList.remove('text-red-500'); d.classList.add('text-slate-700'); }
+        }
+        function adjustResTimer(amt) { 
+            if(!resIsRunning) { resInitial=Math.max(10,resInitial+amt); resTimeLeft=resInitial; updateResTimerDisplay(); } 
+        }
+        function startResTimer() { 
+            if(!resIsRunning && resTimeLeft > 0) { 
+                resIsRunning = true; 
+                document.getElementById('res-grid').classList.remove('opacity-50', 'pointer-events-none');
+                globalTimerInterval = setInterval(() => { 
+                    resTimeLeft--; updateResTimerDisplay(); 
+                    if(resTimeLeft <= 0) { 
+                        clearInterval(globalTimerInterval); resIsRunning = false; 
+                        document.getElementById('res-grid').classList.add('opacity-50', 'pointer-events-none');
+                        endGame("Süre Bitti! <br> Bulunan Eşleşme: " + resMatches); 
+                    }
+                }, 1000); 
+            } 
+        }
+        function pauseResTimer() { 
+            resIsRunning = false; clearInterval(globalTimerInterval); 
+            document.getElementById('res-grid').classList.add('opacity-50', 'pointer-events-none');
+        }
+        function resetResTimer() { 
+            resIsRunning = false; clearInterval(globalTimerInterval); 
+            resTimeLeft = resInitial; updateResTimerDisplay(); 
+            document.getElementById('res-grid').classList.add('opacity-50', 'pointer-events-none');
+        }
+
+        function handleResClick(index) {
+            if(!resIsRunning) return;
+            const inner = document.getElementById(`res-card-inner-${index}`);
+            if (resFlipped.length >= 2 || inner.classList.contains('rotate-y-180') || inner.classList.contains('matched')) return;
+            
+            inner.classList.add('rotate-y-180'); resFlipped.push({ idx: index, id: inner.dataset.id, el: inner });
+            
+            if (resFlipped.length === 2) {
+                if (resFlipped[0].id === resFlipped[1].id) {
+                    resMatches++; document.getElementById('res-score').textContent = `Eşleşme: ${resMatches} / 8`;
+                    resFlipped.forEach(f => {
+                        f.el.classList.add('matched');
+                        f.el.children[1].classList.replace('border-green-500', 'border-yellow-400');
+                        f.el.children[1].classList.replace('bg-white', 'bg-yellow-50');
+                        f.el.children[1].querySelector('span').classList.replace('text-green-800', 'text-yellow-700');
+                    });
+                    resFlipped = [];
+                    if (resMatches === 8) setTimeout(() => { score=resTimeLeft*10; endGame("Hepsini Buldun! Harikasın! <br><br> Puanın: " + score); }, 1000);
+                } else {
+                    setTimeout(() => { resFlipped.forEach(f => f.el.classList.remove('rotate-y-180')); resFlipped = []; }, 1000);
+                }
+            }
+        }
+
+        // ==========================================
+        // OYUN 4: BALONU KURTAR (Bomb Game)
+        // ==========================================
+        let bombStage = 0, bombTimeLeft = 60, currentBombQ = null, bDeck = [];
+        function initDefuse() {
+            bombStage = 0; bombTimeLeft = 60; 
+            bDeck = shuffleArray([...bombQuestions]); 
+            showView('defuse'); 
+            nextBombStage();
+            
+            clearInterval(globalTimerInterval);
+            globalTimerInterval = setInterval(() => {
+                bombTimeLeft -= 0.1;
+                document.getElementById('bomb-timer').textContent = Math.max(0, bombTimeLeft).toFixed(1);
+                if (bombTimeLeft <= 0) { 
+                    clearInterval(globalTimerInterval); 
+                    endGame("GÜM! Balon patladı. Çok yavaş kaldın."); 
+                }
+            }, 100);
+        }
+
+        function nextBombStage() {
+            bombStage++;
+            if (bombStage > 5) { 
+                clearInterval(globalTimerInterval); 
+                score += Math.floor(bombTimeLeft * 10); 
+                endGame("Tebrikler! Balonu başarıyla kurtardın. <br><br> Puanın: " + score); 
+                return; 
+            }
+            
+            document.getElementById('bomb-stage').textContent = `Soru ${bombStage} / 5`;
+            currentBombQ = bDeck.pop();
+            
+            const qArea = document.getElementById('bomb-question');
+            qArea.classList.remove('animate-pop-in'); void qArea.offsetWidth; qArea.classList.add('animate-pop-in');
+            qArea.innerHTML = currentBombQ.q.replace('_____', '<span class="text-blue-500 font-bold border-b-4 border-blue-500 px-4">_____</span>');
+            
+            const wires = shuffleArray([ {w: currentBombQ.a, c: true}, {w: currentBombQ.w1, c: false}, {w: currentBombQ.w2, c: false} ]);
+            
+            const container = document.getElementById('bomb-wires'); container.innerHTML = '';
+            
+            wires.forEach((wire, i) => {
+                const btn = document.createElement('button');
+                btn.className = `fun-btn py-4 rounded-xl w-full transition font-display text-xl`;
+                btn.style.backgroundColor = i===0 ? 'var(--kid-primary)' : (i===1 ? 'var(--kid-green)' : 'var(--kid-purple)');
+                btn.style.borderBottomColor = i===0 ? '#1e3a8a' : (i===1 ? '#14532d' : '#581c87');
+                btn.textContent = wire.w;
+                btn.onclick = () => {
+                    if(wire.c) { nextBombStage(); } 
+                    else { 
+                        bombTimeLeft -= 10; 
+                        document.getElementById('bomb-container').classList.add('animate-shake'); 
+                        document.getElementById('bomb-timer').classList.add('text-yellow-500');
+                        setTimeout(() => { document.getElementById('bomb-container').classList.remove('animate-shake'); document.getElementById('bomb-timer').classList.remove('text-yellow-500'); }, 500);
+                        if(bombTimeLeft <= 0) { clearInterval(globalTimerInterval); endGame("GÜM! Yanlış cevap, balon patladı."); }
+                    }
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        // ==========================================
+        // OYUN 5: SÜPER CÜMLE (Sentence Clash)
+        // ==========================================
+        let team1Score = 0, team2Score = 0, snTimeLeft = 60, snInitial = 60, snIsRunning = false;
+        function initSentenceGame() { team1Score=0; team2Score=0; updateScoreboard(); resetSnTimer(); showView('sentence'); nextSentenceWords(); }
+        function updateTeamScore(team, amt) { team===1 ? team1Score=Math.max(0,team1Score+amt) : team2Score=Math.max(0,team2Score+amt); updateScoreboard(); }
+        function updateScoreboard() { document.getElementById('team1-score').innerText = team1Score; document.getElementById('team2-score').innerText = team2Score; }
+        
+        function nextSentenceWords() {
+            const group = sentenceGroups[Math.floor(Math.random()*sentenceGroups.length)];
+            const container = document.getElementById('sn-words-container'); container.innerHTML = '';
+            
+            group.words.forEach((word, i) => {
+                container.innerHTML += `
+                    <div class="bg-white border-4 border-purple-300 text-purple-700 px-8 py-6 rounded-3xl shadow-lg transform transition hover:scale-105 cursor-default text-center min-w-[200px]">
+                        <span class="text-4xl font-display uppercase">${word}</span>
+                    </div>
+                `;
+                if(i < group.words.length - 1) {
+                    container.innerHTML += `<div class="text-5xl text-purple-300 font-black">+</div>`;
+                }
+            });
+        }
+
+        function updateSnTimerDisplay() {
+            const d = document.getElementById('sn-timer-display');
+            let m = Math.floor(snTimeLeft / 60).toString().padStart(2, '0');
+            let s = (snTimeLeft % 60).toString().padStart(2, '0');
+            d.innerText = `${m}:${s}`;
+            if(snTimeLeft<=10 && snTimeLeft>0) { d.classList.add('text-red-500'); d.classList.remove('text-slate-700'); } else { d.classList.remove('text-red-500'); d.classList.add('text-slate-700'); }
+        }
+        function adjustSnTimer(amt) { if(!snIsRunning) { snInitial=Math.max(10,snInitial+amt); snTimeLeft=snInitial; updateSnTimerDisplay(); } }
+        function startSnTimer() { if(!snIsRunning && snTimeLeft>0) { snIsRunning=true; globalTimerInterval=setInterval(()=>{ snTimeLeft--; updateSnTimerDisplay(); if(snTimeLeft<=0) { clearInterval(globalTimerInterval); snIsRunning=false; const d=document.getElementById('sn-timer-display'); d.innerText="SÜRE BİTTİ!"; d.classList.add('text-red-500','animate-shake'); setTimeout(()=>d.classList.remove('animate-shake'),500); }}, 1000); } }
+        function pauseSnTimer() { snIsRunning=false; clearInterval(globalTimerInterval); }
+        function resetSnTimer() { snIsRunning=false; clearInterval(globalTimerInterval); snTimeLeft=snInitial; const d=document.getElementById('sn-timer-display'); d.classList.remove('animate-shake','text-red-500'); d.classList.add('text-slate-700'); updateSnTimerDisplay(); }
+
+        // ==========================================
+        // OYUN 6: BÜYÜK YARIŞMA (Jeopardy)
+        // ==========================================
+        let jeopScoreA = 0, jeopScoreB = 0, currentJeopValue = 0, currentJeopCell = null;
+
+        function initJeopardy() {
+            jeopScoreA = 0; jeopScoreB = 0; document.getElementById('jeop-score-a').textContent = 0; document.getElementById('jeop-score-b').textContent = 0;
+            const board = document.getElementById('jeopardy-board'); board.innerHTML = '';
+            
+            // Generate Headers
+            jeopardyCategories.forEach(cat => {
+                const header = document.createElement('div');
+                header.className = "bg-yellow-400 text-yellow-900 font-display text-lg text-center py-4 px-2 uppercase shadow-inner border-b-4 border-yellow-500 rounded-t-xl";
+                header.textContent = cat.name;
+                board.appendChild(header);
+            });
+            
+            // Generate Rows
+            for(let row=0; row<4; row++) {
+                jeopardyCategories.forEach((cat) => {
+                    const val = (row+1)*10; // 10, 20, 30, 40 points
+                    const cell = document.createElement('div');
+                    cell.className = "bg-blue-500 hover:bg-blue-400 text-white font-display text-4xl text-center py-6 cursor-pointer border-b-4 border-blue-700 transition active:translate-y-1 active:border-b-0 rounded-lg m-1 shadow-sm";
+                    cell.textContent = val;
+                    cell.onclick = () => openJeopardyQ(cat.name, cat.questions[row], val, cell);
+                    board.appendChild(cell);
+                });
+            }
+            showView('jeopardy');
+        }
+
+        function openJeopardyQ(catName, qObj, val, cellEl) {
+            if(cellEl.classList.contains('opacity-0')) return;
+            currentJeopValue = val; currJeopCell = cellEl;
+            
+            document.getElementById('jeop-cat-val').textContent = `${catName} - ${val} Puan`;
+            document.getElementById('jeop-q-text').textContent = qObj.q;
+            document.getElementById('jeop-a-text').textContent = qObj.a;
+            
+            document.getElementById('jeop-answer-area').classList.add('hidden');
+            document.getElementById('jeop-reveal-btn').classList.remove('hidden');
+            document.getElementById('jeop-modal').classList.remove('hidden');
+        }
+
+        function cancelJeopardy() {
+            document.getElementById('jeop-modal').classList.add('hidden');
+        }
+
+        function awardJeopardy(team) {
+            if(team===1) { jeopScoreA += currentJeopValue; document.getElementById('jeop-score-a').textContent = jeopScoreA; }
+            if(team===2) { jeopScoreB += currentJeopValue; document.getElementById('jeop-score-b').textContent = jeopScoreB; }
+            
+            currJeopCell.classList.add('opacity-0', 'cursor-default'); 
+            currJeopCell.classList.remove('hover:bg-blue-400', 'active:translate-y-1');
+            document.getElementById('jeop-modal').classList.add('hidden');
+            
+            const allCells = document.getElementById('jeopardy-board').children;
+            let finished = true;
+            for(let i=4; i<allCells.length; i++) { if(!allCells[i].classList.contains('opacity-0')) finished = false; }
+            if(finished) { 
+                let winner = jeopScoreA > jeopScoreB ? "A Takımı Kazandı!" : (jeopScoreB > jeopScoreA ? "B Takımı Kazandı!" : "Berabere!");
+                setTimeout(()=>endGame(`Yarışma Bitti! <br><br> <span class='text-4xl font-display text-blue-500'>${winner}</span><br><br> A: ${jeopScoreA} - B: ${jeopScoreB}`), 1000); 
+            }
+        }
+
+        // ==========================================
+        // OYUN 7: BİLGİ MİLYONERİ
+        // ==========================================
+        let milDeck = [], milLevel = 0;
+        let currentMilQ = null;
+
+        function initMillionaire() {
+            milLevel = 0;
+            milDeck = shuffleArray([...mogulQuestions]).slice(0, 10);
+            
+            const btn5050 = document.getElementById('btn-5050');
+            btn5050.disabled = false;
+            btn5050.classList.remove('opacity-50', 'cursor-not-allowed', 'bg-slate-300', 'border-slate-500');
+            btn5050.classList.add('bg-purple-500', 'border-purple-700');
+
+            showView('millionaire');
+            loadMilQuestion();
+        }
+
+        function updateLadderUI() {
+            const steps = document.querySelectorAll('.ladder-step');
+            steps.forEach(step => {
+                const stepLevel = parseInt(step.getAttribute('data-level'));
+                step.classList.remove('active', 'passed', 'text-white');
+                step.classList.add('text-slate-400');
+                if (stepLevel === milLevel) {
+                    step.classList.add('active', 'text-white');
+                    step.classList.remove('text-slate-400');
+                } else if (stepLevel < milLevel) {
+                    step.classList.add('passed', 'text-orange-400');
+                    step.classList.remove('text-slate-400');
+                }
+            });
+        }
+
+        function loadMilQuestion() {
+            if (milLevel >= 10) {
+                endGame("Tebrikler! Bilgi Milyoneri Oldun! <br><br> 10.000 Puan kazandın!");
+                return;
+            }
+            updateLadderUI();
+            currentMilQ = milDeck[milLevel];
+            
+            const qText = document.getElementById('mil-q-text');
+            qText.parentElement.classList.remove('animate-pop-in'); void qText.parentElement.offsetWidth; qText.parentElement.classList.add('animate-pop-in');
+            qText.textContent = currentMilQ.q;
+
+            const container = document.getElementById('mil-options');
+            container.innerHTML = '';
+            
+            const letters = ['A', 'B', 'C', 'D'];
+            currentMilQ.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "bg-white hover:bg-orange-50 border-4 border-orange-200 text-slate-700 font-bold py-5 px-6 rounded-2xl transition text-left flex gap-4 text-xl shadow-sm active:translate-y-1 font-display";
+                btn.innerHTML = `<span class="text-orange-500 w-6">${letters[idx]}:</span> <span class="flex-grow">${opt}</span>`;
+                btn.onclick = () => checkMilAnswer(idx, btn);
+                container.appendChild(btn);
+            });
+        }
+
+        function use5050() {
+            const btn5050 = document.getElementById('btn-5050');
+            if (btn5050.disabled) return;
+            
+            btn5050.disabled = true;
+            btn5050.classList.remove('bg-purple-500', 'border-purple-700');
+            btn5050.classList.add('bg-slate-300', 'border-slate-500', 'opacity-50', 'cursor-not-allowed');
+
+            const container = document.getElementById('mil-options');
+            let wrongIndices = [0, 1, 2, 3].filter(i => i !== currentMilQ.ans);
+            wrongIndices = shuffleArray(wrongIndices).slice(0, 2);
+
+            Array.from(container.children).forEach((btn, idx) => {
+                if (wrongIndices.includes(idx)) {
+                    btn.style.visibility = 'hidden'; 
+                }
+            });
+        }
+
+        function checkMilAnswer(selectedIndex, btnElement) {
+            const container = document.getElementById('mil-options');
+            Array.from(container.children).forEach(b => b.disabled = true);
+
+            btnElement.classList.replace('bg-white', 'bg-yellow-300');
+            btnElement.classList.replace('hover:bg-orange-50', 'bg-yellow-300');
+
+            setTimeout(() => {
+                if (selectedIndex === currentMilQ.ans) {
+                    btnElement.classList.replace('bg-yellow-300', 'bg-green-400');
+                    btnElement.classList.add('text-white');
+                    setTimeout(() => {
+                        milLevel++;
+                        loadMilQuestion();
+                    }, 1500);
+                } else {
+                    btnElement.classList.replace('bg-yellow-300', 'bg-red-400');
+                    btnElement.classList.add('text-white', 'animate-shake');
+                    Array.from(container.children)[currentMilQ.ans].classList.replace('bg-white', 'bg-green-400');
+                    Array.from(container.children)[currentMilQ.ans].classList.add('text-white');
+                    
+                    const ladderVals = [10, 20, 50, 100, 250, 500, 1000, 2500, 5000, 10000];
+                    const winnings = milLevel > 0 ? ladderVals[milLevel - 1] : 0;
+                    setTimeout(() => endGame(`Yanlış Cevap! <br><br> Kazandığın Puan: <span class='text-orange-500 font-display text-4xl'>${winnings}</span>`), 2500);
+                }
+            }, 1500);
+        }
+
+        // ==========================================
+        // OYUN 8: ŞANS KUTULARI (Baamboozle)
+        // ==========================================
+        let bbzScoreA = 0, bbzScoreB = 0, currentBbzCell = null, currentBbzData = null;
+
+        function initBaamboozle() {
+            bbzScoreA = 0; bbzScoreB = 0;
+            updateBbzScores();
+            
+            const board = document.getElementById('bbz-board');
+            board.innerHTML = '';
+            
+            let shuffledDeck = shuffleArray([...baamData]).slice(0, 24); // 24 boxes max
+
+            shuffledDeck.forEach((item, index) => {
+                const cell = document.createElement('div');
+                cell.className = "bg-teal-500 hover:bg-teal-400 text-white font-display text-5xl text-center py-6 cursor-pointer border-b-4 border-teal-700 transition active:translate-y-1 active:border-b-0 rounded-2xl shadow-sm";
+                cell.textContent = index + 1;
+                cell.onclick = () => openBbzTile(item, cell);
+                board.appendChild(cell);
+            });
+            showView('baamboozle');
+        }
+
+        function openBbzTile(item, cellElement) {
+            if(cellElement.classList.contains('opacity-0')) return;
+            currentBbzCell = cellElement;
+            currentBbzData = item;
+
+            document.getElementById('bbz-modal').classList.remove('hidden');
+
+            if (item.type === 'q') {
+                document.getElementById('bbz-q-area').classList.remove('hidden');
+                document.getElementById('bbz-p-area').classList.add('hidden');
+                document.getElementById('bbz-q-text').textContent = item.q;
+                document.getElementById('bbz-a-text').textContent = item.a;
+                document.getElementById('bbz-answer-area').classList.add('hidden');
+                document.getElementById('bbz-reveal-btn').classList.remove('hidden');
+            } else {
+                document.getElementById('bbz-q-area').classList.add('hidden');
+                document.getElementById('bbz-p-area').classList.remove('hidden');
+                document.getElementById('bbz-p-title').textContent = item.title;
+                document.getElementById('bbz-p-desc').textContent = item.desc;
+            }
+        }
+
+        function resolveBbz(team) { 
+            if (currentBbzData.type === 'q') {
+                if (team === 1) bbzScoreA += 25;
+                if (team === 2) bbzScoreB += 25;
+            } else {
+                if (team !== 0) {
+                    if (currentBbzData.action === 'gain') {
+                        if (team === 1) bbzScoreA += currentBbzData.amount;
+                        if (team === 2) bbzScoreB += currentBbzData.amount;
+                    } else if (currentBbzData.action === 'lose') {
+                        if (team === 1) bbzScoreA = Math.max(0, bbzScoreA - currentBbzData.amount);
+                        if (team === 2) bbzScoreB = Math.max(0, bbzScoreB - currentBbzData.amount);
+                    } else if (currentBbzData.action === 'steal') {
+                        if (team === 1) {
+                            let stolen = Math.min(currentBbzData.amount, bbzScoreB);
+                            bbzScoreB -= stolen; bbzScoreA += stolen;
+                        } else if (team === 2) {
+                            let stolen = Math.min(currentBbzData.amount, bbzScoreA);
+                            bbzScoreA -= stolen; bbzScoreB += stolen;
+                        }
+                    } else if (currentBbzData.action === 'swap') {
+                        let temp = bbzScoreA; bbzScoreA = bbzScoreB; bbzScoreB = temp;
+                    } else if (currentBbzData.action === 'bankrupt') {
+                        if (team === 1) bbzScoreA = 0;
+                        if (team === 2) bbzScoreB = 0;
+                    }
+                }
+            }
+
+            updateBbzScores();
+            closeBbzModal();
+        }
+
+        function closeBbzModal() {
+            currentBbzCell.classList.add('opacity-0', 'cursor-default');
+            currentBbzCell.classList.remove('hover:bg-teal-400', 'active:translate-y-1');
+            document.getElementById('bbz-modal').classList.add('hidden');
+            checkBbzEnd();
+        }
+
+        function cancelBbz() {
+            document.getElementById('bbz-modal').classList.add('hidden');
+        }
+
+        function updateBbzScores() {
+            document.getElementById('bbz-score-a').textContent = bbzScoreA;
+            document.getElementById('bbz-score-b').textContent = bbzScoreB;
+        }
+
+        function checkBbzEnd() {
+            const allCells = document.getElementById('bbz-board').children;
+            let finished = true;
+            for(let i=0; i<allCells.length; i++) {
+                if(!allCells[i].classList.contains('opacity-0')) finished = false;
+            }
+            if(finished) {
+                let winner = bbzScoreA > bbzScoreB ? "A Takımı Kazandı!" : (bbzScoreB > bbzScoreA ? "B Takımı Kazandı!" : "Berabere!");
+                setTimeout(()=>endGame(`Oyun Bitti! <br><br> <span class='text-4xl font-display text-teal-500'>${winner}</span><br><br> A: ${bbzScoreA} - B: ${bbzScoreB}`), 1000);
+            }
+        }
+
+        // ==========================================
+        // OYUN 9: OYUN PARKI KRALI (Tycoon 6x6)
+        // ==========================================
+        const ALL_TOKENS = ['🦄', '🦖', '🐶', '🐱', '🚀', '🏎️', '🍕', '🍭', '⚽', '🎨'];
+        let tycTokenA = '🦄';
+        let tycTokenB = '🦖';
+
+        function showTycoonSetup() {
+            showView('tycoon-setup');
+            renderTycoonTokenSelectors();
+        }
+
+        function renderTycoonTokenSelectors() {
+            const gridA = document.getElementById('setup-grid-a');
+            const gridB = document.getElementById('setup-grid-b');
+            gridA.innerHTML = ''; gridB.innerHTML = '';
+            
+            ALL_TOKENS.forEach(token => {
+                const btnA = document.createElement('button');
+                btnA.className = `text-4xl p-2 rounded-xl hover:bg-blue-100 transition ${tycTokenA === token ? 'bg-blue-200 ring-4 ring-blue-400' : ''}`;
+                btnA.textContent = token;
+                btnA.onclick = () => { tycTokenA = token; renderTycoonTokenSelectors(); document.getElementById('setup-token-a').textContent = token; };
+                gridA.appendChild(btnA);
+
+                const btnB = document.createElement('button');
+                btnB.className = `text-4xl p-2 rounded-xl hover:bg-pink-100 transition ${tycTokenB === token ? 'bg-pink-200 ring-4 ring-pink-400' : ''}`;
+                btnB.textContent = token;
+                btnB.onclick = () => { tycTokenB = token; renderTycoonTokenSelectors(); document.getElementById('setup-token-b').textContent = token; };
+                gridB.appendChild(btnB);
+            });
+        }
+
+        function confirmTycoonSetup() {
+            initTycoon();
+        }
+
+        let tycPlayers = [
+            { pos: 0, money: 100, tokenObj: null },
+            { pos: 0, money: 100, tokenObj: null }
+        ];
+        let tycTurn = 0; 
+        let tycDeckQ = [];
+        let tycDeckC = [];
+        let activeSpaceId = null;
+
+        function initTycoon() {
+            tycPlayers = [
+                { pos: 0, money: 100, tokenObj: document.getElementById('token-0') }, 
+                { pos: 0, money: 100, tokenObj: document.getElementById('token-1') }
+            ];
+            tycTurn = 0;
+            tycDeckQ = shuffleArray([...tycoonQuiz]);
+            tycDeckC = shuffleArray([...tycoonChance]);
+            activeSpaceId = null;
+            
+            document.getElementById('tyc-p0-icon').textContent = tycTokenA;
+            document.getElementById('token-0').textContent = tycTokenA;
+            document.getElementById('tyc-p1-icon').textContent = tycTokenB;
+            document.getElementById('token-1').textContent = tycTokenB;
+            
+            tycoonSpaces.forEach(sp => { if (sp.type === 'prop') sp.owner = null; });
+            
+            updateTycoonUI();
+            
+            const grid = document.getElementById('tycoon-board-grid');
+            Array.from(grid.children).forEach(child => { if(child.classList.contains('tycoon-space')) child.remove(); });
+
+            tycoonSpaces.forEach(sp => {
+                const div = document.createElement('div');
+                div.className = 'tycoon-space';
+                div.id = `tyc-space-${sp.id}`;
+                div.style.gridColumn = sp.col;
+                div.style.gridRow = sp.row;
+                
+                if (sp.type === 'corner' || sp.type === 'bonus') {
+                    div.style.background = 'linear-gradient(135deg, #fef08a 0%, #facc15 100%)';
+                    div.style.borderColor = '#ca8a04';
+                }
+                else if (sp.type === 'penalty' || sp.type === 'tax') {
+                    div.style.background = '#f1f5f9';
+                    div.style.borderColor = '#94a3b8';
+                }
+                
+                let headerColor = sp.color ? `background-color: ${sp.color};` : '';
+                let headerHTML = sp.type === 'prop' ? `<div class="w-full h-4 rounded-t-lg mb-1 absolute top-0 left-0" style="${headerColor}"></div>` : '';
+                let priceHTML = sp.type === 'prop' ? `<div class="text-[10px] text-slate-500 font-bold mt-1">${sp.cost} Altın</div>` : '';
+
+                div.innerHTML = `
+                    ${headerHTML}
+                    <div class="text-3xl mt-2 z-10">${sp.icon}</div>
+                    <div class="text-[10px] font-bold uppercase leading-tight mt-1 z-10 text-slate-800">${sp.name}</div>
+                    ${priceHTML}
+                `;
+                grid.appendChild(div);
+            });
+
+            showView('tycoon');
+            
+            setTimeout(() => {
+                moveTokenVisually(0, 0);
+                moveTokenVisually(1, 0);
+            }, 100);
+        }
+
+        function updateTycoonUI() {
+            document.getElementById('tyc-score-0').textContent = tycPlayers[0].money;
+            document.getElementById('tyc-score-1').textContent = tycPlayers[1].money;
+            
+            const p0 = document.getElementById('tyc-panel-0');
+            const p1 = document.getElementById('tyc-panel-1');
+            
+            if (tycTurn === 0) {
+                p0.classList.remove('opacity-50', 'scale-95'); p0.classList.add('scale-105', 'border-blue-500');
+                p1.classList.add('opacity-50', 'scale-95'); p1.classList.remove('scale-105', 'border-pink-500');
+                document.getElementById('tyc-turn-indicator').textContent = "A Takımının Sırası";
+                document.getElementById('tyc-turn-indicator').className = "text-3xl font-display text-blue-500 mb-2 tracking-widest uppercase drop-shadow-sm";
+            } else {
+                p1.classList.remove('opacity-50', 'scale-95'); p1.classList.add('scale-105', 'border-pink-500');
+                p0.classList.add('opacity-50', 'scale-95'); p0.classList.remove('scale-105', 'border-blue-500');
+                document.getElementById('tyc-turn-indicator').textContent = "B Takımının Sırası";
+                document.getElementById('tyc-turn-indicator').className = "text-3xl font-display text-pink-500 mb-2 tracking-widest uppercase drop-shadow-sm";
+            }
+
+            tycoonSpaces.forEach(sp => {
+                if(sp.type === 'prop' && sp.owner !== null) {
+                    const el = document.getElementById(`tyc-space-${sp.id}`);
+                    const ownerBannerId = `owner-banner-${sp.id}`;
+                    let banner = document.getElementById(ownerBannerId);
+                    
+                    if (!banner) {
+                        banner = document.createElement('div');
+                        banner.id = ownerBannerId;
+                        el.appendChild(banner);
+                    }
+
+                    if(sp.owner === 0) {
+                        el.style.borderColor = '#3b82f6';
+                        el.style.borderWidth = '4px';
+                        banner.textContent = "A TAKIMI";
+                        banner.className = "absolute -top-3 left-1/2 transform -translate-x-1/2 text-[10px] font-bold px-2 py-0.5 rounded-full text-white shadow-md z-10 bg-blue-500 whitespace-nowrap";
+                    } else if (sp.owner === 1) {
+                        el.style.borderColor = '#ec4899';
+                        el.style.borderWidth = '4px';
+                        banner.textContent = "B TAKIMI";
+                        banner.className = "absolute -top-3 left-1/2 transform -translate-x-1/2 text-[10px] font-bold px-2 py-0.5 rounded-full text-white shadow-md z-10 bg-pink-500 whitespace-nowrap";
+                    }
+                }
+            });
+        }
+
+        function rollTycoonDice() {
+            const btn = document.getElementById('tyc-roll-btn');
+            const display = document.getElementById('tyc-dice-display');
+            btn.disabled = true;
+            btn.classList.add('opacity-50');
+            
+            display.classList.add('dice-roll-anim');
+            
+            let roll = 0;
+            let shuffleInt = setInterval(() => {
+                display.textContent = Math.floor(Math.random() * 6) + 1;
+            }, 50);
+
+            setTimeout(() => {
+                clearInterval(shuffleInt);
+                display.classList.remove('dice-roll-anim');
+                roll = Math.floor(Math.random() * 4) + 1; 
+                display.textContent = roll;
+                document.getElementById('tyc-status-text').textContent = `${roll} attın! İlerliyorsun...`;
+                
+                processMove(roll);
+            }, 600);
+        }
+
+        function moveTokenVisually(playerIdx, spaceId) {
+            const spaceEl = document.getElementById(`tyc-space-${spaceId}`);
+            const tokenEl = tycPlayers[playerIdx].tokenObj;
+            if(!spaceEl || !tokenEl) return;
+
+            const rect = spaceEl.getBoundingClientRect();
+            const boardRect = document.getElementById('tycoon-board-grid').getBoundingClientRect();
+            
+            let x = rect.left - boardRect.left + (rect.width / 2) - 25; 
+            let y = rect.top - boardRect.top + (rect.height / 2) - 25;
+            
+            if (playerIdx === 0) { x -= 12; y -= 12; }
+            else { x += 12; y += 12; }
+
+            tokenEl.style.transform = `translate(${x}px, ${y}px)`;
+        }
+
+        function processMove(roll) {
+            let p = tycPlayers[tycTurn];
+            let targetPos = (p.pos + roll) % 20;
+            
+            if (p.pos + roll >= 20) {
+                p.money += 20;
+                document.getElementById('tyc-status-text').textContent = `BAŞLANGIÇ'tan geçtin! 20 Altın aldın.`;
+                updateTycoonUI();
+            }
+
+            p.pos = targetPos;
+            moveTokenVisually(tycTurn, targetPos);
+
+            setTimeout(() => {
+                resolveTycoonSpace(targetPos);
+            }, 600);
+        }
+
+        function resolveTycoonSpace(spaceId) {
+            const space = tycoonSpaces[spaceId];
+            activeSpaceId = spaceId;
+            
+            if (space.type === 'prop') {
+                if (space.owner === null) {
+                    showTycoonBuyPrompt(space, spaceId);
+                } else if (space.owner === tycTurn) {
+                    showTycoonNotice("Senin Yerin!", "Burası zaten senin. Biraz dinlen ve eğlen.", 0);
+                } else {
+                    let rent = space.rent || 5;
+                    tycPlayers[tycTurn].money -= rent;
+                    tycPlayers[space.owner].money += rent;
+                    let ownerName = space.owner === 0 ? "A Takımı" : "B Takımı";
+                    showTycoonNotice("Kira Ödemesi!", `Burası ${ownerName}nın. Onlara ${rent} Altın kira ödedin.`, 0);
+                }
+            } else if (space.type === 'chance') {
+                showTycoonChanceModal();
+            } else if (space.type === 'tax') {
+                showTycoonNotice("Masraf Çıktı", "Küçük bir kaza oldu. 10 Altın ödemen gerek.", -10);
+            } else if (space.type === 'penalty') {
+                showTycoonNotice("Mola Zamanı!", "Dondurma aldın ya da ödev yaptın. 15 Altın harcadın.", -15);
+            } else if (space.type === 'bonus') {
+                showTycoonNotice("Oyun Saati!", "Fazladan oyun saati kazandın! 20 Altın ödül.", 20);
+            } else if (space.type === 'corner' && spaceId === 0) {
+                showTycoonNotice("Başlangıç", "Tam Başlangıç noktasına geldin! Ekstra 20 Altın daha al.", 20);
+            }
+        }
+
+        function showTycoonBuyPrompt(space, spaceId) {
+            const cost = space.cost || 10;
+            const rent = space.rent || 5;
+
+            document.getElementById('tyc-modal-header').textContent = `Satın Alma Fırsatı`;
+            document.getElementById('tyc-modal-title').textContent = space.name;
+            document.getElementById('tyc-modal-desc').innerHTML = `Burası sahipsiz. Satın almak ister misin?<br><br><span class="text-blue-500 font-bold">Fiyatı: ${cost} Altın</span><br><span class="text-green-500 font-bold">Kira Geliri: ${rent} Altın</span><br><br><span class="text-sm italic text-slate-500">Satın almak için soruyu doğru bilmelisin! Yanlış yaparsan 5 altın ceza ödersin.</span>`;
+            
+            document.getElementById('tyc-options-area').classList.add('hidden');
+            
+            const actionArea = document.getElementById('tyc-action-area');
+            actionArea.innerHTML = `
+                <div class="flex gap-4 justify-center">
+                    <button onclick="showTycoonQuizModal()" class="fun-btn py-3 px-8 rounded-xl text-lg flex-1">Soruyu Sor</button>
+                    <button onclick="closeTycoonModal()" class="bg-slate-400 text-white border-b-4 border-slate-600 active:border-b-0 active:translate-y-1 font-bold py-3 px-8 rounded-xl text-lg flex-1 transition">Geç (Para Sakla)</button>
+                </div>
+            `;
+            actionArea.classList.remove('hidden');
+            
+            document.getElementById('tyc-modal').classList.remove('hidden');
+        }
+
+        function showTycoonQuizModal() {
+            if (tycDeckQ.length === 0) tycDeckQ = shuffleArray([...tycoonQuiz]);
+            const q = tycDeckQ.pop();
+            const spaceId = activeSpaceId;
+            const space = tycoonSpaces[spaceId];
+            
+            document.getElementById('tyc-modal-header').textContent = `Satın Alıyorsun: ${space.name}`;
+            document.getElementById('tyc-modal-title').textContent = "Bilgi Sorusu";
+            document.getElementById('tyc-modal-desc').textContent = `${q.q}`;
+            
+            const optArea = document.getElementById('tyc-options-area');
+            optArea.innerHTML = '';
+            optArea.classList.remove('hidden');
+            document.getElementById('tyc-action-area').classList.add('hidden');
+            
+            q.opts.forEach((optText, index) => {
+                const btn = document.createElement('button');
+                btn.className = "bg-white hover:bg-blue-50 text-slate-700 font-bold py-4 px-6 rounded-xl border-4 border-blue-200 transition text-lg shadow-sm font-display active:translate-y-1";
+                btn.textContent = optText;
+                btn.onclick = () => handleTycoonQuizAnswer(index === q.a, btn, optArea, spaceId);
+                optArea.appendChild(btn);
+            });
+        }
+
+        function handleTycoonQuizAnswer(isCorrect, btnElement, container, spaceId) {
+            Array.from(container.children).forEach(b => b.disabled = true);
+            const space = tycoonSpaces[spaceId];
+            const cost = space.cost || 10;
+            const rent = space.rent || 5;
+            
+            if(isCorrect) {
+                btnElement.classList.replace('border-blue-200', 'border-green-500');
+                btnElement.classList.replace('bg-white', 'bg-green-100');
+                
+                tycPlayers[tycTurn].money -= cost;
+                tycoonSpaces[spaceId].owner = tycTurn;
+                
+                let teamColor = tycTurn === 0 ? "text-blue-500" : "text-pink-500";
+                document.getElementById('tyc-modal-title').innerHTML = `<span class="${teamColor}">Satın Aldın!</span>`;
+                document.getElementById('tyc-modal-desc').innerHTML = `Harika! ${cost} Altın ödedin ve <strong>${space.name}</strong> senin oldu. Buraya gelenler sana ${rent} Altın ödeyecek!`;
+            } else {
+                btnElement.classList.replace('border-blue-200', 'border-red-500');
+                btnElement.classList.replace('bg-white', 'bg-red-100');
+                btnElement.classList.add('animate-shake');
+                
+                tycPlayers[tycTurn].money -= 5; // Penalty
+                document.getElementById('tyc-modal-title').textContent = "Yanlış Cevap!";
+                document.getElementById('tyc-modal-desc').textContent = "Soruyu bilemedin. 5 Altın ceza ödedin ve burayı alamadın.";
+            }
+            
+            updateTycoonUI();
+            checkBankruptcy();
+            
+            setTimeout(() => {
+                container.classList.add('hidden');
+                document.getElementById('tyc-action-area').innerHTML = `
+                    <button onclick="closeTycoonModal()" class="fun-btn py-4 px-10 rounded-xl text-xl w-full max-w-sm mx-auto font-display tracking-widest">Devam Et</button>
+                `;
+                document.getElementById('tyc-action-area').classList.remove('hidden');
+            }, 1500); 
+        }
+
+        function showTycoonChanceModal() {
+            if (tycDeckC.length === 0) tycDeckC = shuffleArray([...tycoonChance]);
+            const card = tycDeckC.pop();
+            showTycoonNotice(card.title, card.desc, card.change);
+        }
+
+        function showTycoonNotice(title, desc, moneyChange) {
+            document.getElementById('tyc-modal-header').textContent = "Durum Güncellemesi";
+            document.getElementById('tyc-modal-title').textContent = title;
+            document.getElementById('tyc-modal-desc').textContent = desc;
+            
+            document.getElementById('tyc-options-area').classList.add('hidden');
+            document.getElementById('tyc-action-area').innerHTML = `
+                <button onclick="closeTycoonModal()" class="fun-btn py-4 px-10 rounded-xl text-xl w-full max-w-sm mx-auto font-display tracking-widest">Devam Et</button>
+            `;
+            document.getElementById('tyc-action-area').classList.remove('hidden');
+            
+            tycPlayers[tycTurn].money += moneyChange;
+            updateTycoonUI();
+            checkBankruptcy();
+            
+            document.getElementById('tyc-modal').classList.remove('hidden');
+        }
+
+        function checkBankruptcy() {
+            if (tycPlayers[tycTurn].money < 0) {
+                // Modified: No endgame. Just a warning that they are in debt.
+                const alertMsg = document.createElement('div');
+                alertMsg.className = "text-red-500 font-bold mt-4 animate-pulse";
+                alertMsg.textContent = "Dikkat! Paran sıfırın altına düştü. Bankaya borçlandın!";
+                document.getElementById('tyc-action-area').appendChild(alertMsg);
+            }
+        }
+
+        function closeTycoonModal() {
+            document.getElementById('tyc-modal').classList.add('hidden');
+            activeSpaceId = null;
+            
+            tycTurn = tycTurn === 0 ? 1 : 0;
+            updateTycoonUI();
+            
+            const btn = document.getElementById('tyc-roll-btn');
+            btn.disabled = false;
+            btn.classList.remove('opacity-50');
+            document.getElementById('tyc-status-text').textContent = "Zar atmak için hazırsın.";
+        }
+
+    </script>
+</body>
+</html>
